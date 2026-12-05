@@ -1,0 +1,37 @@
+name: Build Mini Sky Debug APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+      - run: flutter create . --platforms=android --project-name mini_sky --org app.minisky
+      - name: Set app display name to Mini Sky
+        run: sed -i 's/android:label="mini_sky"/android:label="Mini Sky"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: flutter build apk --debug
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-debug.apk MiniSky.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mini-sky-apk
+          path: MiniSky.apk
+      - name: Publish release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Mini Sky build ${{ github.run_number }}
+          files: MiniSky.apk
