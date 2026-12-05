@@ -123,6 +123,12 @@ class Game {
     const Rect.fromLTWH(1500, 1300, 200, 150), // block
   ];
 
+  final List<Offset> trees = [
+    const Offset(150, 1450), const Offset(620, 1450), const Offset(1380, 1450),
+    const Offset(1830, 1450), const Offset(2450, 1450), const Offset(2980, 1450),
+    const Offset(420, 1200), const Offset(2580, 1000), const Offset(1420, 700),
+  ];
+
   final List<Offset> clouds = [
     const Offset(200, 150), const Offset(900, 90), const Offset(1600, 200),
     const Offset(2300, 120), const Offset(2900, 220), const Offset(500, 350),
