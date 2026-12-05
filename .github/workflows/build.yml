@@ -22,11 +22,11 @@ jobs:
       - name: Set app display name to Mini Sky
         run: sed -i 's/android:label="mini_sky"/android:label="Mini Sky"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
-      - run: flutter build apk --debug --split-per-abi
-      - name: Rename APKs (arm64 for his phone, fat APK as fallback)
+      - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
+      - name: Rename APKs (arm64 for his phone, 32-bit as fallback)
         run: |
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk MiniSky.apk
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk MiniSky-old-phones.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk MiniSky.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk MiniSky-old-phones.apk
       - uses: actions/upload-artifact@v4
         with:
           name: mini-sky-apk
