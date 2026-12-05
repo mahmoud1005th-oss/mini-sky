@@ -64,8 +64,9 @@ class _GamePageState extends State<GamePage>
 
   String _zoneFor(Offset pos) {
     if ((pos - game.fireBtn).distance < 60) return 'F';
-    if ((pos - game.grenBtn).distance < 44) return 'SOON';
-    if ((pos - game.melBtn).distance < 44) return 'SOON';
+    if ((pos - game.gasBtn).distance < 42) return 'GAS';
+    if ((pos - game.conBtn).distance < 42) return 'CON';
+    if ((pos - game.melBtn).distance < 42) return 'MEL';
     if ((pos - game.rBase).distance < 110) return 'R';
     if ((pos - game.lBase).distance < 110) return 'L';
     // fallback: bottom-left half -> move, bottom-right half -> aim
@@ -81,8 +82,12 @@ class _GamePageState extends State<GamePage>
     zones[e.pointer] = z;
     if (z == 'F') {
       game.pressFire();
-    } else if (z == 'SOON') {
-      game.tapSoon();
+    } else if (z == 'GAS') {
+      game.pressGrenade(GrenadeKind.gas);
+    } else if (z == 'CON') {
+      game.pressGrenade(GrenadeKind.contact);
+    } else if (z == 'MEL') {
+      game.pressMelee();
     } else if (z == 'L') {
       game.lActive = true;
       game.lVal = _stickVal(e.localPosition, game.lBase);
