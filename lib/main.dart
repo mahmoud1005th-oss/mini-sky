@@ -3,6 +3,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'game.dart';
 import 'render.dart';
+export 'models/game_map.dart';
+export 'screens/integrated_lobby_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
