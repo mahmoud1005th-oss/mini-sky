@@ -174,3 +174,49 @@ gating. It is a pure open selection screen, not a shop.
    separate parts, like the assembled-parts character in the logo; parts
    fly/scatter, then disappear in about 3 seconds. No explosion (grenade
    kills excepted, as before).
+
+---
+
+## Classic DA2 (v4-era) study — Dec 6, 2026
+
+Sources: mini-militia-classic.fandom.com (fan wiki, Items & Weapons / Game Modes / Maps / How to Create a Game / Classic V4 pages), appsomniacs.com. Public pages only; no decompiles, no assets, no code. Mechanics and flow notes below are inspiration for feel, not content to copy.
+
+### App arc (app-open to app-close)
+- Main menu splits into: Quick Play, Play Online (Join/Create Ranked, Play Social custom), Play Local (LAN WiFi host/join, Survival Co-Op, Survival Solo vs bots, Training with a drill-sergeant guide), plus avatar customization.
+- Host configures a room: room name, optional password, map, max players (2-12), game time (3:00-15:00), mode, spend limit, map drops on/off, team options.
+- LAN play: one player hosts a room on shared WiFi/hotspot, friends join, host is admin (map, player count, time limit).
+- Match end: scoreboard, then back to lobby/menu.
+
+### Controls & core feel
+- Dual-stick: left stick moves, right stick aims and fires.
+- Rocket boots (jetpack thrust from the boots, not a backpack) with fuel for extended vertical flight; open maps built around vertical movement.
+- Zoom control on some weapons; melee attack button; dual-wield for handguns.
+- Original uses clips + reloads; our locked rule overrides this: truly infinite ammo, no reload ever, HUD shows the infinity mark.
+
+### Weapon feel reference (v0.10.5 stats: dmg / rate-of-fire s / range)
+- MP5: 7 dmg, 0.06s, 700 — rapid, inaccurate, close combat.
+- AK47: 10 dmg, 0.1s, 800 — damage at the expense of accuracy.
+- Uzi: 7 dmg, 0.1s, 500. Tec-9: 10 dmg, 0.15s, 600 (more accurate).
+- Magnum: 30 dmg, 0.6s, 650. Desert Eagle: 8 dmg, 0.25s, 500.
+- M4: 14 dmg, 0.5s 3-round bursts, 1000. M14: 36 dmg, 0.55s, 1200.
+- Sniper M93BA: 75 dmg, 0.8s, 1500 — one-hit headshots at long range.
+- SPAS-12 shotgun: 25 dmg x spread, 0.75s, 325 — close-range KO.
+- Melee: 15-40 dmg by gun; machete 100 (one-hit kill).
+- Classic V4 rule: damage stays 100% for the full weapon range, no distance dropoff.
+
+### Thrown / special
+- Spawn default: 2 frag grenades. Frag kills within a range.
+- EMP grenade: area effect that disables rocket boots briefly (our locked EMP is stronger: 8s disable of movement + jetpack + fire, per Mahmoud).
+- Gas grenade: lethal area effect. Proxy mine: sticks to terrain, arms, detonates on proximity.
+- Saw Gun: only found in the Catacombs and Cliffhanger maps; charge-up, fires a bouncing saw blade that pierces players and explodes after a while. (Matches the locked rule: the saw's home is the Catacombs.)
+- EMP gun: slow projectile, disables rocket boots on contact, disarms mines.
+
+### Modes & maps
+- Modes: deathmatch/TDM, Capture the Flag, VIP (protect/kill the designated player), Place the Bomb; Classic V4 as a settings overlay. Co-op survival and solo survival vs bots for offline.
+- 20 maps (Outpost, High Tower, Subdivision, Catacombs, Cliffhanger, ...), all support the main modes.
+- Powerups on maps: health pack, power boost, riot shield.
+
+### Takeaways for Mini Malita
+- Keep the loop tight: menu -> room -> match -> scoreboard -> rematch. No accounts, no currencies for this week's build.
+- Dual-stick + jetpack fuel + melee + grenades are the feel core; weapon identity comes from dmg/ROF/range tradeoffs, not from art.
+- A charge-up bouncing saw as a Catacombs-only pickup is faithful to the original's structure and to the locked saw rule; candidate for the feel pass.
