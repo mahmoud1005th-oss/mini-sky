@@ -2,6 +2,27 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 — External feel reference: GitHub JS "Mini Militia" demo (study only, copy nothing)
+
+Mahmoud shared https://github.com/ashimregme/mini-militia as reference. It is a
+small (~1.6k lines) plain JS+CSS+canvas single-player survival web demo (2017
+code, last commit 2022), GPL v3 licensed. Study material only: we copy NO code,
+NO assets, NO names. Its numbers are a hobbyist's rough approximation of the
+original's feel (frame-based, ~60fps), NOT the original game's actual values:
+
+- Move speed: 5 px/frame (~300 px/s), same on ground and in air.
+- Jetpack: ascend 5 px/frame; fuel 600 max, drain 3/frame flying (~3.3s flight),
+  regen 0.5/frame (~20s full refill); cuts out at 0, re-enables above 50.
+- Gravity: +0.1 px/frame^2 fall acceleration (~360 px/s^2), uncapped.
+- Health 600 max, regen 0.2/frame; enemy hit = 50 dmg (12 hits to kill); 3 lives.
+- Bullets: 20 px/frame (~1200 px/s), one per click, no fire-rate limit.
+- Enemy bots: speed 2 (rand 0.25-2.25), spawn every 3s up to 6, die in one hit.
+- Off-screen enemy direction triangles beyond 600px (matches our indicator rule).
+
+Copied from the original game (we must NEVER touch): the "Mini Militia" name,
+the original's audio (mini-militia1.aac, splash.aac, gun_shot.mp3), and the
+character/gun sprites traced or ripped from DA2 art.
+
 ## 2026-12-06 — CORRECTION: the "maze" IS our own Catacombs v6 map (image + pixel verification)
 
 He re-sent the maze image in clean full resolution and said it is our own work
