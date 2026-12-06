@@ -106,6 +106,25 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
 
   late final List<Rect> _walls;
 
+  // Map-aware spawn points, verified clear of wall geometry.
+  Offset _spawnFor(String id) {
+    if (widget.map == GameMap.catacombs) {
+      switch (id) {
+        case 'p1':
+          return const Offset(300, 500);
+        case 'bot1':
+          return const Offset(1300, 500);
+        case 'bot2':
+          return const Offset(800, 140);
+        case 'bot3':
+          return const Offset(810, 740);
+        default:
+          return const Offset(1300, 500);
+      }
+    }
+    return id == 'p1' ? const Offset(260, 540) : const Offset(1200, 540);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -116,7 +135,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       _serverPlayers['p1'] = _ServerPlayer(
         id: 'p1',
         name: widget.playerName,
-        pos: const Offset(260, 540),
+        pos: _spawnFor('p1'),
       );
       for (int b = 0; b < widget.soloBots; b++) {
         final id = 'bot${b + 1}';
@@ -124,7 +143,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         _serverPlayers[id] = _ServerPlayer(
           id: id,
           name: 'Bot ${b + 1}',
-          pos: Offset(1050.0 + b * 130.0, 540),
+          pos: _spawnFor(id),
         );
       }
       widget.net.startHostRoom("${widget.playerName}'s Room", _buildHostState).then((url) {
@@ -147,12 +166,107 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       const Rect.fromLTWH(1570, 0, 30, 900),
     ];
     if (map == GameMap.catacombs) {
-      return [
-        ...outer,
-        const Rect.fromLTWH(220, 260, 380, 28),
-        const Rect.fromLTWH(1000, 260, 380, 28),
-        const Rect.fromLTWH(600, 480, 400, 28),
-        const Rect.fromLTWH(785, 260, 30, 380),
+      // Catacombs v6 layout, traced from the approved map render: the tan rock
+      // masses are solid, the dark channels are the flyable corridors.
+      return const [
+        Rect.fromLTWH(0.0, 0.0, 1600.0, 100.0),
+        Rect.fromLTWH(0.0, 100.0, 480.0, 20.0),
+        Rect.fromLTWH(1100.0, 100.0, 500.0, 20.0),
+        Rect.fromLTWH(0.0, 120.0, 440.0, 20.0),
+        Rect.fromLTWH(1160.0, 120.0, 440.0, 20.0),
+        Rect.fromLTWH(0.0, 140.0, 420.0, 20.0),
+        Rect.fromLTWH(580.0, 140.0, 180.0, 20.0),
+        Rect.fromLTWH(820.0, 140.0, 280.0, 20.0),
+        Rect.fromLTWH(1200.0, 140.0, 400.0, 20.0),
+        Rect.fromLTWH(0.0, 160.0, 380.0, 20.0),
+        Rect.fromLTWH(480.0, 160.0, 640.0, 20.0),
+        Rect.fromLTWH(1220.0, 160.0, 380.0, 20.0),
+        Rect.fromLTWH(480.0, 180.0, 660.0, 20.0),
+        Rect.fromLTWH(0.0, 180.0, 340.0, 40.0),
+        Rect.fromLTWH(500.0, 200.0, 680.0, 20.0),
+        Rect.fromLTWH(1240.0, 180.0, 360.0, 40.0),
+        Rect.fromLTWH(400.0, 220.0, 60.0, 20.0),
+        Rect.fromLTWH(540.0, 220.0, 60.0, 20.0),
+        Rect.fromLTWH(640.0, 220.0, 520.0, 20.0),
+        Rect.fromLTWH(0.0, 220.0, 320.0, 40.0),
+        Rect.fromLTWH(380.0, 240.0, 100.0, 20.0),
+        Rect.fromLTWH(1260.0, 220.0, 340.0, 40.0),
+        Rect.fromLTWH(360.0, 260.0, 140.0, 20.0),
+        Rect.fromLTWH(1160.0, 260.0, 60.0, 20.0),
+        Rect.fromLTWH(1280.0, 260.0, 320.0, 20.0),
+        Rect.fromLTWH(0.0, 260.0, 300.0, 40.0),
+        Rect.fromLTWH(360.0, 280.0, 160.0, 20.0),
+        Rect.fromLTWH(660.0, 240.0, 280.0, 60.0),
+        Rect.fromLTWH(1080.0, 280.0, 140.0, 20.0),
+        Rect.fromLTWH(600.0, 300.0, 380.0, 20.0),
+        Rect.fromLTWH(340.0, 300.0, 220.0, 40.0),
+        Rect.fromLTWH(1040.0, 300.0, 200.0, 40.0),
+        Rect.fromLTWH(0.0, 300.0, 280.0, 60.0),
+        Rect.fromLTWH(1040.0, 340.0, 220.0, 20.0),
+        Rect.fromLTWH(1300.0, 280.0, 300.0, 80.0),
+        Rect.fromLTWH(600.0, 320.0, 400.0, 60.0),
+        Rect.fromLTWH(1340.0, 360.0, 260.0, 20.0),
+        Rect.fromLTWH(0.0, 360.0, 260.0, 40.0),
+        Rect.fromLTWH(320.0, 340.0, 240.0, 80.0),
+        Rect.fromLTWH(600.0, 380.0, 140.0, 40.0),
+        Rect.fromLTWH(860.0, 380.0, 140.0, 40.0),
+        Rect.fromLTWH(1040.0, 360.0, 240.0, 60.0),
+        Rect.fromLTWH(1360.0, 380.0, 240.0, 40.0),
+        Rect.fromLTWH(0.0, 400.0, 240.0, 60.0),
+        Rect.fromLTWH(780.0, 420.0, 40.0, 40.0),
+        Rect.fromLTWH(1040.0, 460.0, 260.0, 20.0),
+        Rect.fromLTWH(0.0, 460.0, 260.0, 40.0),
+        Rect.fromLTWH(320.0, 460.0, 240.0, 40.0),
+        Rect.fromLTWH(600.0, 460.0, 140.0, 40.0),
+        Rect.fromLTWH(860.0, 460.0, 140.0, 40.0),
+        Rect.fromLTWH(1040.0, 480.0, 240.0, 20.0),
+        Rect.fromLTWH(1040.0, 500.0, 220.0, 20.0),
+        Rect.fromLTWH(1340.0, 420.0, 260.0, 100.0),
+        Rect.fromLTWH(340.0, 500.0, 220.0, 40.0),
+        Rect.fromLTWH(1040.0, 520.0, 200.0, 20.0),
+        Rect.fromLTWH(1320.0, 520.0, 280.0, 20.0),
+        Rect.fromLTWH(0.0, 500.0, 280.0, 60.0),
+        Rect.fromLTWH(360.0, 540.0, 200.0, 20.0),
+        Rect.fromLTWH(600.0, 500.0, 400.0, 60.0),
+        Rect.fromLTWH(1040.0, 540.0, 180.0, 20.0),
+        Rect.fromLTWH(1300.0, 540.0, 300.0, 20.0),
+        Rect.fromLTWH(380.0, 560.0, 160.0, 20.0),
+        Rect.fromLTWH(620.0, 560.0, 360.0, 20.0),
+        Rect.fromLTWH(1100.0, 560.0, 120.0, 20.0),
+        Rect.fromLTWH(0.0, 560.0, 300.0, 40.0),
+        Rect.fromLTWH(1280.0, 560.0, 320.0, 60.0),
+        Rect.fromLTWH(0.0, 600.0, 320.0, 40.0),
+        Rect.fromLTWH(440.0, 620.0, 40.0, 20.0),
+        Rect.fromLTWH(660.0, 580.0, 280.0, 60.0),
+        Rect.fromLTWH(1040.0, 620.0, 80.0, 20.0),
+        Rect.fromLTWH(1260.0, 620.0, 340.0, 20.0),
+        Rect.fromLTWH(400.0, 640.0, 120.0, 20.0),
+        Rect.fromLTWH(640.0, 640.0, 500.0, 20.0),
+        Rect.fromLTWH(1240.0, 640.0, 360.0, 20.0),
+        Rect.fromLTWH(420.0, 660.0, 120.0, 20.0),
+        Rect.fromLTWH(600.0, 660.0, 520.0, 20.0),
+        Rect.fromLTWH(0.0, 640.0, 340.0, 60.0),
+        Rect.fromLTWH(440.0, 680.0, 640.0, 20.0),
+        Rect.fromLTWH(1220.0, 660.0, 380.0, 40.0),
+        Rect.fromLTWH(0.0, 700.0, 360.0, 20.0),
+        Rect.fromLTWH(460.0, 700.0, 260.0, 20.0),
+        Rect.fromLTWH(760.0, 700.0, 300.0, 20.0),
+        Rect.fromLTWH(1200.0, 700.0, 400.0, 20.0),
+        Rect.fromLTWH(0.0, 720.0, 400.0, 20.0),
+        Rect.fromLTWH(460.0, 720.0, 20.0, 20.0),
+        Rect.fromLTWH(580.0, 720.0, 40.0, 20.0),
+        Rect.fromLTWH(900.0, 720.0, 20.0, 20.0),
+        Rect.fromLTWH(0.0, 740.0, 420.0, 20.0),
+        Rect.fromLTWH(1180.0, 720.0, 420.0, 40.0),
+        Rect.fromLTWH(0.0, 760.0, 460.0, 20.0),
+        Rect.fromLTWH(680.0, 720.0, 20.0, 60.0),
+        Rect.fromLTWH(1160.0, 760.0, 440.0, 20.0),
+        Rect.fromLTWH(0.0, 780.0, 500.0, 20.0),
+        Rect.fromLTWH(680.0, 780.0, 40.0, 20.0),
+        Rect.fromLTWH(760.0, 760.0, 20.0, 40.0),
+        Rect.fromLTWH(980.0, 780.0, 40.0, 20.0),
+        Rect.fromLTWH(1120.0, 780.0, 480.0, 20.0),
+        Rect.fromLTWH(0.0, 800.0, 1600.0, 100.0),
       ];
     }
     return [
@@ -332,7 +446,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         if (p.respawnTimer <= 0) {
           p.hp = 100;
           p.fuel = 100;
-          p.pos = p.id == 'p1' ? const Offset(260, 540) : const Offset(1200, 540);
+          p.pos = _spawnFor(p.id);
           p.vel = Offset.zero;
         }
         continue;
