@@ -23,6 +23,12 @@ class _ServerPlayer {
   double inputMoveX = 0;
   double inputStickY = 0;
   bool inputShoot = false;
+  int grenades = 3;
+  int empGrenades = 2;
+  double empTimer = 0;
+  double throwTimer = 0;
+  double meleeTimer = 0;
+  String weapon = 'rifle';
 
   _ServerPlayer({required this.id, required this.name, required this.pos});
   bool get isAlive => hp > 0 && respawnTimer <= 0;
@@ -59,6 +65,24 @@ class _BodyPart {
   });
 }
 
+class _Grenade {
+  Offset pos;
+  Offset vel;
+  double fuse;
+  final bool emp;
+  final String ownerId;
+  _Grenade({required this.pos, required this.vel, required this.fuse, required this.emp, required this.ownerId});
+}
+
+class _ExplosionFx {
+  Offset pos;
+  double life;
+  final double maxLife;
+  final double maxR;
+  final Color color;
+  _ExplosionFx({required this.pos, required this.life, required this.maxLife, required this.maxR, required this.color});
+}
+
 class _RenderFighter {
   final String id;
   final String name;
@@ -67,6 +91,7 @@ class _RenderFighter {
   final double hp;
   final bool isFlying;
   final bool isLocal;
+  final bool emp;
 
   _RenderFighter({
     required this.id,
@@ -76,6 +101,7 @@ class _RenderFighter {
     required this.hp,
     required this.isFlying,
     required this.isLocal,
+    this.emp = false,
   });
 }
 
@@ -108,6 +134,8 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   final Map<String, _ServerPlayer> _serverPlayers = {};
   final List<_ServerBullet> _serverBullets = [];
   final List<_BodyPart> _deathParts = [];
+  final List<_Grenade> _grenades = [];
+  final List<_ExplosionFx> _explosions = [];
   final Map<String, RemoteFighterBuffer> _clientBuffers = {};
   final Map<String, String> _playerNames = {};
   List<Offset> _renderedBullets = [];
@@ -515,6 +543,9 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         if (p.respawnTimer <= 0) {
           p.hp = 100;
           p.fuel = 100;
+          p.grenades = 3;
+          p.empGrenades = 2;
+          p.empTimer = 0;
           p.pos = _spawnFor(p.id);
           p.vel = Offset.zero;
         }
@@ -522,6 +553,15 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       }
 
       if (p.fireTimer > 0) p.fireTimer -= dt;
+      if (p.throwTimer > 0) p.throwTimer -= dt;
+      if (p.meleeTimer > 0) p.meleeTimer -= dt;
+      if (p.empTimer > 0) {
+        // Locked EMP rule: 8-second disable of movement, jetpack and fire.
+        p.empTimer -= dt;
+        p.inputMoveX = 0;
+        p.inputStickY = 0;
+        p.inputShoot = false;
+      }
       final fly = p.inputStickY < -0.28 && p.fuel > 0;
       p.isFlying = fly;
       double vy = p.vel.dy + 680 * dt;
@@ -548,7 +588,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       }
 
       if (p.inputShoot && p.fireTimer <= 0) {
-        p.fireTimer = 0.14;
+        p.fireTimer = p.weapon == 'smg' ? 0.09 : 0.14;
         final muzzle = p.pos + Offset(cos(p.aimAngle) * 20, sin(p.aimAngle) * 20);
         _serverBullets.add(_ServerBullet(
           pos: muzzle,
@@ -567,7 +607,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         for (final target in _serverPlayers.values) {
           if (target.id != b.ownerId && target.isAlive && target.rect.contains(b.pos)) {
             remove = true;
-            target.hp -= 20;
+            target.hp -= _serverPlayers[b.ownerId]?.weapon == 'smg' ? 12 : 20;
             if (target.hp <= 0) {
               target.hp = 0;
               target.deaths++;
@@ -580,6 +620,99 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         }
       }
       if (remove) _serverBullets.removeAt(i);
+    }
+
+    for (int i = _grenades.length - 1; i >= 0; i--) {
+      final g = _grenades[i];
+      g.vel = Offset(g.vel.dx, g.vel.dy + 900 * dt);
+      g.pos += g.vel * dt;
+      g.fuse -= dt;
+      final hitWall = _walls.any((w) => w.contains(g.pos));
+      if (g.fuse <= 0 || hitWall) {
+        _grenades.removeAt(i);
+        _detonate(g);
+      }
+    }
+
+    for (int i = _explosions.length - 1; i >= 0; i--) {
+      _explosions[i].life -= dt;
+      if (_explosions[i].life <= 0) _explosions.removeAt(i);
+    }
+  }
+
+  void _detonate(_Grenade g) {
+    if (g.emp) {
+      _explosions.add(_ExplosionFx(
+          pos: g.pos, life: 0.5, maxLife: 0.5, maxR: 150, color: Colors.lightBlueAccent));
+      for (final p in _serverPlayers.values) {
+        if (p.isAlive && (p.pos - g.pos).distance < 150) {
+          p.empTimer = 8.0; // locked: EMP disables for 8 seconds
+        }
+      }
+      return;
+    }
+    _explosions.add(_ExplosionFx(
+        pos: g.pos, life: 0.35, maxLife: 0.35, maxR: 110, color: Colors.orangeAccent));
+    for (final p in _serverPlayers.values) {
+      if (!p.isAlive) continue;
+      final d = (p.pos - g.pos).distance;
+      if (d < 110) {
+        final dmg = d < 45 ? 70.0 : 30.0;
+        p.hp -= dmg;
+        final dir = (p.pos - g.pos);
+        p.vel += dir / max(d, 1) * 260;
+        if (p.hp <= 0) {
+          p.hp = 0;
+          p.deaths++;
+          p.respawnTimer = 5.0;
+          _serverPlayers[g.ownerId]?.kills++;
+          _spawnDeathFx(p);
+        }
+      }
+    }
+  }
+
+  void _throwGrenade(bool emp) {
+    final me = _serverPlayers['p1'];
+    if (me == null || !me.isAlive || me.throwTimer > 0 || me.empTimer > 0) return;
+    if (emp ? me.empGrenades <= 0 : me.grenades <= 0) return;
+    me.throwTimer = 0.6;
+    if (emp) {
+      me.empGrenades--;
+    } else {
+      me.grenades--;
+    }
+    _grenades.add(_Grenade(
+      pos: me.pos + Offset(cos(me.aimAngle) * 22, sin(me.aimAngle) * 22),
+      vel: Offset(cos(me.aimAngle) * 430, sin(me.aimAngle) * 430 - 120),
+      fuse: 1.6,
+      emp: emp,
+      ownerId: me.id,
+    ));
+  }
+
+  void _meleeAttack() {
+    final me = _serverPlayers['p1'];
+    if (me == null || !me.isAlive || me.meleeTimer > 0 || me.empTimer > 0) return;
+    me.meleeTimer = 0.6;
+    final hitAt = me.pos + Offset(cos(me.aimAngle) * 40, sin(me.aimAngle) * 40);
+    _explosions.add(_ExplosionFx(
+        pos: hitAt, life: 0.15, maxLife: 0.15, maxR: 45, color: Colors.white70));
+    for (final p in _serverPlayers.values) {
+      if (p.id == me.id || !p.isAlive) continue;
+      final toP = p.pos - me.pos;
+      if (toP.distance < 75 &&
+          cos(me.aimAngle) * toP.dx + sin(me.aimAngle) * toP.dy > 0) {
+        p.hp -= 35;
+        p.vel += Offset(cos(me.aimAngle) * 320, -80);
+        if (p.hp <= 0) {
+          p.hp = 0;
+          p.deaths++;
+          p.respawnTimer = 5.0;
+          me.kills++;
+          _spawnDeathFx(p);
+        }
+      }
     }
   }
 
@@ -622,6 +755,98 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
     );
   }
 
+  Widget _hudCircle(
+      {IconData? icon,
+      Widget? customChild,
+      String? badge,
+      required bool active,
+      required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? Colors.white24 : Colors.black38,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: Center(
+              child: customChild ??
+                  Icon(icon, color: active ? Colors.amber : Colors.white, size: 26),
+            ),
+          ),
+          if (badge != null)
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                    shape: BoxShape.circle, color: Colors.redAccent),
+                child: Text(badge,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openGameMenu() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF14181F),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Colors.white24)),
+        title: const Text('MINI MALITA', style: TextStyle(color: Colors.white)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('TIME LEFT: ${_matchTimeSec.ceil()}s',
+                style: const TextStyle(color: Colors.white70)),
+            if (!widget.isHost)
+              Text('PING: ${widget.net.currentPingMs}ms',
+                  style: const TextStyle(color: Colors.greenAccent)),
+            const SizedBox(height: 12),
+            if (widget.isHost && _qrUrl != null)
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _showQrDialog();
+                },
+                icon: const Icon(Icons.qr_code, color: Colors.lightBlueAccent),
+                label: const Text('Show room QR',
+                    style: TextStyle(color: Colors.lightBlueAccent)),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Resume', style: TextStyle(color: Colors.white)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+            },
+            child: const Text('Leave match', style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _ticker.dispose();
@@ -648,6 +873,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   hp: p.hp,
                   isFlying: p.isFlying,
                   isLocal: p.id == 'p1',
+                  emp: p.empTimer > 0,
                 ))
             .toList()
         : _clientBuffers.entries
@@ -689,64 +915,173 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
               walls: _walls,
               fighters: fightersToDraw,
               deathParts: _deathParts,
+              grenades: _grenades,
+              explosions: _explosions,
               bullets: bulletsToDraw,
             ),
           ),
 
-          // أعلى الشمال: زوم 4x + شريط الصحة والوقود
-          Positioned(
-            top: 10,
-            left: 12,
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _zoomActive = !_zoomActive),
-                  child: CircleAvatar(
-                    radius: 20,
-                    backgroundColor: _zoomActive ? Colors.amber : Colors.black54,
-                    child: Text('4x', style: TextStyle(color: _zoomActive ? Colors.black : Colors.white, fontWeight: FontWeight.bold)),
+          // HUD v4 (approved mockup): radar/zoom, HP+fuel panel, weapon swap,
+          // weapon panel with infinite-ammo display + EMP slot, menu circle,
+          // frag and melee buttons around the two sticks.
+          ValueListenableBuilder<int>(
+            valueListenable: _repaint,
+            builder: (context, _, __) {
+              final hp = widget.isHost
+                  ? (_serverPlayers['p1']?.hp ?? 100)
+                  : (_clientBuffers[myId]?.hp ?? 100);
+              final fuel = widget.isHost ? (_serverPlayers['p1']?.fuel ?? 100) : 100.0;
+              final me = widget.isHost ? _serverPlayers['p1'] : null;
+              final nFrag = me?.grenades ?? 0;
+              final nEmp = me?.empGrenades ?? 0;
+              final weaponName = (me?.weapon ?? 'rifle').toUpperCase();
+              return Stack(
+                children: [
+                  Positioned(
+                    top: 14,
+                    left: 24,
+                    child: _hudCircle(
+                      icon: Icons.radar,
+                      active: _zoomActive,
+                      onTap: () => setState(() => _zoomActive = !_zoomActive),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 140,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white54)),
-                  child: Column(
-                    children: [
-                      LinearProgressIndicator(value: localHp / 100, color: Colors.pinkAccent, backgroundColor: Colors.white12, minHeight: 6),
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(value: localFuel / 100, color: Colors.lightBlueAccent, backgroundColor: Colors.white12, minHeight: 6),
-                    ],
+                  Positioned(
+                    top: 14,
+                    left: 100,
+                    child: Container(
+                      width: 200,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.black38,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(children: [
+                            const Icon(Icons.favorite, color: Colors.white, size: 15),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: LinearProgressIndicator(
+                                  value: (hp / 100).clamp(0.0, 1.0),
+                                  color: const Color(0xFFE040FB),
+                                  backgroundColor: Colors.white12,
+                                  minHeight: 10),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.favorite_border, color: Colors.white, size: 13),
+                          ]),
+                          const SizedBox(height: 6),
+                          Row(children: [
+                            const Icon(Icons.person, color: Colors.white, size: 15),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: LinearProgressIndicator(
+                                  value: (fuel / 100).clamp(0.0, 1.0),
+                                  color: Colors.lightBlueAccent,
+                                  backgroundColor: Colors.white12,
+                                  minHeight: 10),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.bolt, color: Colors.white, size: 13),
+                          ]),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // أعلى المنتصف واليمين: التايمر + QR + Ping
-          Positioned(
-            top: 12,
-            left: 0,
-            right: 16,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text('TIME: ${_matchTimeSec.ceil()}s', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(width: 12),
-                if (widget.isHost && _qrUrl != null)
-                  ElevatedButton.icon(onPressed: _showQrDialog, icon: const Icon(Icons.qr_code, size: 18), label: const Text('QR')),
-                const SizedBox(width: 12),
-                Text(
-                  widget.isHost ? 'HOST' : 'PING: ${widget.net.currentPingMs}ms',
-                  style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
+                  Positioned(
+                    top: 14,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: _hudCircle(
+                        icon: Icons.autorenew,
+                        active: false,
+                        onTap: () {
+                          final m = _serverPlayers['p1'];
+                          if (m != null) {
+                            setState(() => m.weapon = m.weapon == 'rifle' ? 'smg' : 'rifle');
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 14,
+                    right: 100,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.black38,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: Row(
+                        children: [
+                          const _GunIcon(),
+                          const SizedBox(width: 8),
+                          Text('$weaponName  ∞',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15)),
+                          Container(
+                              width: 2,
+                              height: 26,
+                              margin: const EdgeInsets.symmetric(horizontal: 10),
+                              color: Colors.white54),
+                          GestureDetector(
+                            onTap: () => _throwGrenade(true),
+                            child: Row(children: [
+                              const _GrenadeIcon(color: Colors.lightBlueAccent),
+                              const SizedBox(width: 4),
+                              Text('$nEmp',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15)),
+                            ]),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 14,
+                    right: 24,
+                    child: _hudCircle(
+                      icon: Icons.menu,
+                      active: false,
+                      onTap: _openGameMenu,
+                    ),
+                  ),
+                  Positioned(
+                    left: 170,
+                    bottom: 30,
+                    child: _hudCircle(
+                      customChild: const _GrenadeIcon(color: Colors.white),
+                      badge: '$nFrag',
+                      active: false,
+                      onTap: () => _throwGrenade(false),
+                    ),
+                  ),
+                  Positioned(
+                    right: 170,
+                    bottom: 30,
+                    child: _hudCircle(
+                      icon: Icons.front_hand,
+                      active: false,
+                      onTap: _meleeAttack,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
 
           // عصا الحركة والتصويب
-          Positioned(left: 20, bottom: 20, child: _SimpleStick(color: Colors.lightBlueAccent, onChanged: (v) => _localMoveStick = v)),
+          Positioned(left: 20, bottom: 20, child: _SimpleStick(color: Colors.white70, onChanged: (v) => _localMoveStick = v)),
           Positioned(right: 20, bottom: 20, child: _SimpleStick(color: Colors.redAccent, onChanged: (v) => _localAimStick = v)),
 
           // Locked death flow: parts scatter, then a 5s countdown on a live
@@ -857,6 +1192,8 @@ class _AuthoritativePainter extends CustomPainter {
   final List<_RenderFighter> fighters;
   final List<Offset> bullets;
   final List<_BodyPart> deathParts;
+  final List<_Grenade> grenades;
+  final List<_ExplosionFx> explosions;
 
   static final Paint _bgPaint = Paint();
   static final Paint _wallPaint = Paint();
@@ -875,6 +1212,8 @@ class _AuthoritativePainter extends CustomPainter {
     required this.fighters,
     required this.bullets,
     required this.deathParts,
+    required this.grenades,
+    required this.explosions,
   }) : super(repaint: repaint);
 
   @override
@@ -916,6 +1255,30 @@ class _AuthoritativePainter extends CustomPainter {
       canvas.restore();
     }
 
+    for (final e in explosions) {
+      final t = 1 - (e.life / e.maxLife);
+      final p = Paint()
+        ..color = e.color.withOpacity((1 - t).clamp(0.0, 1.0))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4;
+      canvas.drawCircle(e.pos, e.maxR * t + 8, p);
+    }
+
+    for (final g in grenades) {
+      final p = Paint()..color = g.emp ? Colors.lightBlueAccent : const Color(0xFF4B5320);
+      canvas.drawCircle(g.pos, 5, p);
+    }
+
+    for (final f in fighters) {
+      if (f.emp) {
+        final p = Paint()
+          ..color = Colors.lightBlueAccent.withOpacity(0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        canvas.drawCircle(f.pos, 26, p);
+      }
+    }
+
     for (final b in bullets) {
       canvas.drawCircle(b, 3.5, _bulletPaint);
     }
@@ -925,6 +1288,59 @@ class _AuthoritativePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AuthoritativePainter oldDelegate) => false;
+}
+
+class _GunIcon extends StatelessWidget {
+  const _GunIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: const Size(30, 16), painter: _GunPainter());
+  }
+}
+
+class _GunPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = Colors.white;
+    canvas.drawRect(Rect.fromLTWH(6, 3, 16, 5), p); // body
+    canvas.drawRect(Rect.fromLTWH(22, 4.5, 8, 2.5), p); // barrel
+    canvas.drawRect(Rect.fromLTWH(1, 5, 6, 4), p); // stock
+    canvas.drawRect(Rect.fromLTWH(12, 8, 4, 6), p); // grip
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _GrenadeIcon extends StatelessWidget {
+  final Color color;
+  const _GrenadeIcon({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: const Size(16, 18), painter: _GrenadePainter(color));
+  }
+}
+
+class _GrenadePainter extends CustomPainter {
+  final Color color;
+  _GrenadePainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color;
+    canvas.drawCircle(Offset(size.width / 2, size.height * 0.62), 6, p);
+    canvas.drawRect(Rect.fromLTWH(size.width / 2 - 2.5, 0, 5, 4), p);
+    final ring = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawArc(Rect.fromLTWH(size.width / 2 + 2, 0, 7, 6), -1.2, 2.2, false, ring);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _SimpleStick extends StatefulWidget {
