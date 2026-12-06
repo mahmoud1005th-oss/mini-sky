@@ -2,6 +2,24 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 — Splash screen + splash-to-menu transition (voice note, DA2 Power Blower mod splash as composition reference)
+
+Splash composition (faithful to his reference, all art original): skull-with-
+beret-and-crossed-rifles emblem top center (DA-style composition, drawn by us),
+a bold golden "3" directly under the skull (his reference shows a 2); tough
+dual-pistol soldier with muzzle flashes center; SMOKE trail from the boots
+(smoke rule stands); golden MINI SKY title at the bottom, same golden style as
+his reference's bottom line. Dark night-blue jungle frame.
+
+Animated splash: the "3" slams in with a thud and the whole screen shakes.
+
+Transition into the main menu:
+1. The soldier disappears and the text under him disappears; the skull emblem
+   drops to the golden center of the screen.
+2. The skull transforms into a scary combat form: it suddenly gets an eye, and
+   the machine guns fire two shots.
+3. Then the five menu buttons cascade in one after another.
+
 ## 2026-12-06 — UI direction: dark war mood (feedback on the 7-screen UI mockup set)
 
 All UI screens use a DARK WAR MOOD: night battlefield backgrounds — dark smoky
