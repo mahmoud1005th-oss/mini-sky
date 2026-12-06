@@ -2,6 +2,17 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 — Jet boots emit SMOKE, not fire (text + in-game screenshot)
+
+The jet boots do NOT emit fire or flames. They emit a SMOKE TRAIL, exactly
+like the original game (his in-game screenshot). His words: "the jet boot
+doesn't shoot fire, it shoots smoke, meaning a smoke trail". Applies to ALL
+future art: characters, mockups, gameplay views, effects.
+
+FLAGGED FOR REVISION (not yet revised): the approved logo and splash mockups
+currently show a flame under the boot — redo them with a smoke trail the
+next time we touch them.
+
 ## 2026-12-06 — Jetpack thrust from the legs (voice note, gameplay-view mockup feedback)
 
 The jetpack is in the LEGS: the character flies from rocket thrust at his
