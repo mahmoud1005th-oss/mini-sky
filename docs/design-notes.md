@@ -2,6 +2,20 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 — UI direction: dark war mood (feedback on the 7-screen UI mockup set)
+
+All UI screens use a DARK WAR MOOD: night battlefield backgrounds — dark smoky
+deep-blue sky, ember fires, watchtower silhouettes, dark jungle foliage framing.
+No bright/daylight cheerful backgrounds. Splash direction: a tough, serious
+soldier (never the cute smiling chibi) dual-wielding pistols with muzzle
+flashes, smoke trail from the boots (smoke rule still applies).
+
+## 2026-12-06 — Laser/aim lines stop at solid geometry (feedback on HUD mockup)
+
+Laser sights and aim lines stop at the first solid geometry they hit; they
+never pass through or pierce terrain. Same collision logic as the character
+movement rule above.
+
 ## 2026-12-06 — Jet boots emit SMOKE, not fire (text + in-game screenshot)
 
 The jet boots do NOT emit fire or flames. They emit a SMOKE TRAIL, exactly
