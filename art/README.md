@@ -1,6 +1,6 @@
 # Mini Sky — Character & Outfit Art Source
 
-Eleven original art sheets (chibi style, thick outlines, cel shading). These are the source of truth for all player character and outfit art in the build phase.
+Twelve original art sheets (chibi style, thick outlines, cel shading). These are the source of truth for all player character and outfit art in the build phase.
 
 ## Inventory
 
@@ -17,13 +17,23 @@ Eleven original art sheets (chibi style, thick outlines, cel shading). These are
 | sheet_09_military_set.jpg | Military set: full camo uniforms (green/desert/urban/SWAT), t-shirts, camo jackets, tactical vests (many), cargo pants, combat boots, helmets, boonie hats, berets, knee pads, belts/holsters, gloves |
 | sheet_10_mech_scifi.jpg | Mech/sci-fi set: heavy mech armor suits (blue/green/orange/olive/tan/black), astronaut suits (white/blue/red), chest armor pieces, sci-fi helmets with visors, space helmets, jetpacks/rocket packs (several) |
 | sheet_11_police_stealth.jpg | Military/police/stealth pieces: berets, caps, helmets, gas masks, full uniforms (desert vest, green army, police blue, camo), ninja/hooded/stealth suits, trench coat, bandanas, vests, boots, gloves. NOTE: bottom-right corner holds the user's SHOP UI concept bar: tabs "PRO OUTFITS / STEALTH APPAREL / ACCESSORIES / LOADOUT", COINS: 500, GEMS: 20, EQUIP buttons — this is his loadout/screen UI idea, not character art. RULE (2026-12-06, his voice note): all outfits are completely free, nothing locked, any outfit swappable from the start — keep the tabs + EQUIP screen but WITHOUT coins/gems or any purchase gating; pure open selection. See docs/design-notes.md |
+| sheet_12_hair_beards.jpg | Parts sheet: ~90 hairstyles (spiky, braids, dreads, bald, buns, ponytails, many colors), ~50 beards/mustaches, ~60 sideburns |
 
 ## Totals
 
 - 32 full characters (sheets 02, 04, 05, 06: 4 sheets x 8)
-- 1 modular parts sheet (sheet 01)
+- 2 modular parts sheets (sheets 01, 12)
 - 6 gear/outfit/clothing sheets (03, 07, 08, 09, 10, 11)
 - 1 shop/loadout screen UI concept (embedded in sheet 11, bottom-right)
+
+## Reference material (ideas only, never copied)
+
+art/references/maps/ holds ORIGINAL-GAME MAP REFERENCES (Mini Militia nostalgia screenshots + video) for feel/structure inspiration only. Our maps stay original art (Catacombs v6 approved); these inform future map designs, never copied layouts.
+
+- ref_snow_map.jpg — snow map, "MINI MILITIA" caption
+- ref_outpost_map.jpg — classic Outpost map, "WHERE WE ALL STARTED" caption
+- ref_jungle_map_a.jpg, ref_jungle_map_b.jpg — jungle map, 2 shots
+- ref_nostalgia_edit_hud.mp4 — 20s CapCut nostalgia edit; ends with real gameplay showing the dual-stick HUD (left move stick, right aim stick, fire button, health bar, weapon icon top-right) — HUD/control-layout reference
 
 ## Slicing spec (build phase)
 
