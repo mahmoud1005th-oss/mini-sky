@@ -136,6 +136,11 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   final List<_BodyPart> _deathParts = [];
   final List<_Grenade> _grenades = [];
   final List<_ExplosionFx> _explosions = [];
+  List<_Grenade> _clientGrenades = [];
+  List<_ExplosionFx> _clientExplosions = [];
+  final Set<String> _clientEmp = {};
+  final Map<String, List<int>> _clientNades = {};
+  DateTime? _clientDeathAt;
   final Map<String, RemoteFighterBuffer> _clientBuffers = {};
   final Map<String, String> _playerNames = {};
   List<Offset> _renderedBullets = [];
@@ -339,6 +344,9 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         'fly': p.isFlying,
         'k': p.kills,
         'd': p.deaths,
+        'e': p.empTimer > 0,
+        'g': p.grenades,
+        'eg': p.empGrenades,
       };
     });
     return {
@@ -346,6 +354,20 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       'names': _playerNames,
       'players': pMap,
       'bullets': _serverBullets.map((b) => [b.pos.dx.round(), b.pos.dy.round()]).toList(),
+      'nades': _grenades
+          .map((g) => [g.pos.dx.round(), g.pos.dy.round(), g.emp ? 1 : 0])
+          .toList(),
+      'booms': _explosions
+          .map((e) => [
+                e.pos.dx.round(),
+                e.pos.dy.round(),
+                e.maxR.round(),
+                ((e.life / e.maxLife) * 100).round(),
+                e.color == Colors.lightBlueAccent
+                    ? 1
+                    : (e.color == Colors.white70 ? 2 : 0)
+              ])
+          .toList(),
     };
   }
 
@@ -372,6 +394,10 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           if (msg['a'] is num) p.aimAngle = (msg['a'] as num).toDouble();
           p.inputShoot = (msg['fire'] as bool?) ?? false;
         }
+      } else if (type == 'grenade') {
+        _throwGrenadeFor(msg['playerId'] as String?, (msg['emp'] as bool?) ?? false);
+      } else if (type == 'melee') {
+        _meleeAttackFor(msg['playerId'] as String?);
       }
     } else {
       if (type == 'state' || type == 'keyframe' || type == 'welcome') {
@@ -392,7 +418,40 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           final k = (d['k'] as int?) ?? buf.kills;
           final dtCount = (d['d'] as int?) ?? buf.deaths;
           buf.pushSnapshot(serverTime, Offset(x, y), a, hp, fly, k, dtCount);
+          if (d['e'] == true) {
+            _clientEmp.add(id);
+          } else {
+            _clientEmp.remove(id);
+          }
+          _clientNades[id] = [
+            (d['g'] as int?) ?? (_clientNades[id]?[0] ?? 0),
+            (d['eg'] as int?) ?? (_clientNades[id]?[1] ?? 0),
+          ];
         });
+        _clientGrenades = (msg['nades'] as List<dynamic>? ?? [])
+            .map((n) => _Grenade(
+                pos: Offset((n[0] as num).toDouble(), (n[1] as num).toDouble()),
+                vel: Offset.zero,
+                fuse: 1,
+                emp: n[2] == 1,
+                ownerId: ''))
+            .toList();
+        _clientExplosions = (msg['booms'] as List<dynamic>? ?? [])
+            .map((b) {
+              final frac = ((b[3] as num).toDouble() / 100).clamp(0.0, 1.0);
+              final kind = b[4] as int? ?? 0;
+              final color = kind == 1
+                  ? Colors.lightBlueAccent
+                  : (kind == 2 ? Colors.white70 : Colors.orangeAccent);
+              final maxLife = kind == 1 ? 0.5 : (kind == 2 ? 0.15 : 0.35);
+              return _ExplosionFx(
+                  pos: Offset((b[0] as num).toDouble(), (b[1] as num).toDouble()),
+                  life: frac * maxLife,
+                  maxLife: maxLife,
+                  maxR: (b[2] as num).toDouble(),
+                  color: color);
+            })
+            .toList();
         final rawBullets = msg['bullets'] as List<dynamic>? ?? [];
         _renderedBullets = rawBullets
             .map((b) => Offset((b[0] as num).toDouble(), (b[1] as num).toDouble()))
@@ -673,7 +732,15 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   }
 
   void _throwGrenade(bool emp) {
-    final me = _serverPlayers['p1'];
+    if (!widget.isHost) {
+      widget.net.sendClientPayload({'type': 'grenade', 'emp': emp});
+      return;
+    }
+    _throwGrenadeFor('p1', emp);
+  }
+
+  void _throwGrenadeFor(String? id, bool emp) {
+    final me = id == null ? null : _serverPlayers[id];
     if (me == null || !me.isAlive || me.throwTimer > 0 || me.empTimer > 0) return;
     if (emp ? me.empGrenades <= 0 : me.grenades <= 0) return;
     me.throwTimer = 0.6;
@@ -692,7 +759,15 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   }
 
   void _meleeAttack() {
-    final me = _serverPlayers['p1'];
+    if (!widget.isHost) {
+      widget.net.sendClientPayload({'type': 'melee'});
+      return;
+    }
+    _meleeAttackFor('p1');
+  }
+
+  void _meleeAttackFor(String? id) {
+    final me = id == null ? null : _serverPlayers[id];
     if (me == null || !me.isAlive || me.meleeTimer > 0 || me.empTimer > 0) return;
     me.meleeTimer = 0.6;
     final hitAt = me.pos + Offset(cos(me.aimAngle) * 40, sin(me.aimAngle) * 40);
@@ -886,6 +961,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   hp: e.value.hp,
                   isFlying: e.value.isFlying,
                   isLocal: e.key == myId,
+                  emp: _clientEmp.contains(e.key),
                 ))
             .toList();
 
@@ -915,8 +991,8 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
               walls: _walls,
               fighters: fightersToDraw,
               deathParts: _deathParts,
-              grenades: _grenades,
-              explosions: _explosions,
+              grenades: widget.isHost ? _grenades : _clientGrenades,
+              explosions: widget.isHost ? _explosions : _clientExplosions,
               bullets: bulletsToDraw,
             ),
           ),
@@ -932,8 +1008,12 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   : (_clientBuffers[myId]?.hp ?? 100);
               final fuel = widget.isHost ? (_serverPlayers['p1']?.fuel ?? 100) : 100.0;
               final me = widget.isHost ? _serverPlayers['p1'] : null;
-              final nFrag = me?.grenades ?? 0;
-              final nEmp = me?.empGrenades ?? 0;
+              final nFrag = widget.isHost
+                  ? (me?.grenades ?? 0)
+                  : (_clientNades[myId]?[0] ?? 0);
+              final nEmp = widget.isHost
+                  ? (me?.empGrenades ?? 0)
+                  : (_clientNades[myId]?[1] ?? 0);
               final weaponName = (me?.weapon ?? 'rifle').toUpperCase();
               return Stack(
                 children: [
@@ -1092,10 +1172,30 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
               final dead = widget.isHost
                   ? ((_serverPlayers['p1']?.isAlive ?? true) == false)
                   : localHp <= 0;
-              if (!dead) return const SizedBox.shrink();
+              if (!dead) {
+                _clientDeathAt = null;
+                return const SizedBox.shrink();
+              }
               final me = widget.isHost ? _serverPlayers['p1'] : null;
-              final rows = _serverPlayers.values.toList()
-                ..sort((a, b) => b.kills.compareTo(a.kills));
+              if (!widget.isHost) _clientDeathAt ??= DateTime.now();
+              final clientLeft = _clientDeathAt == null
+                  ? 0
+                  : (5 - DateTime.now().difference(_clientDeathAt!).inSeconds)
+                      .clamp(0, 5);
+              final List<({String id, String name, int kills, int deaths})> rows =
+                  widget.isHost
+                      ? _serverPlayers.values
+                          .map((p) => (
+                              id: p.id, name: p.name, kills: p.kills, deaths: p.deaths))
+                          .toList()
+                      : _clientBuffers.entries
+                          .map((e) => (
+                              id: e.key,
+                              name: _playerNames[e.key] ?? e.key,
+                              kills: e.value.kills,
+                              deaths: e.value.deaths))
+                          .toList();
+              rows.sort((a, b) => b.kills.compareTo(a.kills));
               return Container(
                 color: Colors.black54,
                 child: Center(
@@ -1118,7 +1218,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                           Text(
                             me != null
                                 ? 'Respawning in ${me.respawnTimer.ceil()}'
-                                : 'Respawning...',
+                                : 'Respawning in $clientLeft',
                             style: const TextStyle(color: Colors.white, fontSize: 16),
                           ),
                           if (rows.isNotEmpty) ...[
@@ -1138,7 +1238,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                                         width: 60,
                                         child: Text('K: ${p.kills}',
                                             style: TextStyle(
-                                                color: p.id == 'p1'
+                                                color: p.id == myId
                                                     ? Colors.greenAccent
                                                     : Colors.white,
                                                 fontSize: 15))),
@@ -1146,7 +1246,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                                         width: 60,
                                         child: Text('D: ${p.deaths}',
                                             style: TextStyle(
-                                                color: p.id == 'p1'
+                                                color: p.id == myId
                                                     ? Colors.redAccent
                                                     : Colors.white,
                                                 fontSize: 15))),
