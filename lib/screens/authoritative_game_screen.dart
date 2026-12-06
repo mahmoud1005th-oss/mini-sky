@@ -62,6 +62,7 @@ class AuthoritativeGameScreen extends StatefulWidget {
   final GameMap map;
   final LanNetworkService net;
   final bool isHost;
+  final int soloBots;
 
   const AuthoritativeGameScreen({
     super.key,
@@ -69,6 +70,7 @@ class AuthoritativeGameScreen extends StatefulWidget {
     required this.map,
     required this.net,
     required this.isHost,
+    this.soloBots = 0,
   });
 
   @override
@@ -88,8 +90,10 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   List<Offset> _renderedBullets = [];
 
   StreamSubscription<LanConnectionStatus>? _statusSub;
-  StreamSubscription<Map<String, dynamic>>? _msgSub;
+  StreamSubscription>? _msgSub;
   LanConnectionStatus _netStatus = LanConnectionStatus.connected;
+
+  final Map<String, double> _botFireDelay = {};
 
   double _matchTimeSec = 180.0;
   String? _qrUrl;
@@ -114,6 +118,15 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         name: widget.playerName,
         pos: const Offset(260, 540),
       );
+      for (int b = 0; b < widget.soloBots; b++) {
+        final id = 'bot${b + 1}';
+        _playerNames[id] = 'Bot ${b + 1}';
+        _serverPlayers[id] = _ServerPlayer(
+          id: id,
+          name: 'Bot ${b + 1}',
+          pos: Offset(1050.0 + b * 130.0, 540),
+        );
+      }
       widget.net.startHostRoom("${widget.playerName}'s Room", _buildHostState).then((url) {
         if (mounted) setState(() => _qrUrl = url);
       });
@@ -247,6 +260,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         me.aimAngle = _lastAimAngle;
         me.inputShoot = _localAimStick.distance > 0.65;
       }
+      _driveBots(dt);
       _stepHostPhysics(dt);
     } else {
       final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -269,6 +283,46 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
 
     _repaint.value++;
     if (_matchTimeSec <= 0 && !_matchEnded) _finishMatch();
+  }
+
+  // Simple offline opponents: pursue nearest living player, fly upward when
+  // the target is above, fire at a capped rate when roughly in range.
+  void _driveBots(double dt) {
+    for (final bot in _serverPlayers.values) {
+      if (!bot.id.startsWith('bot')) continue;
+      final wasShooting = bot.inputShoot;
+      if (!bot.isAlive) {
+        bot.inputMoveX = 0;
+        bot.inputStickY = 0;
+        bot.inputShoot = false;
+        continue;
+      }
+      _ServerPlayer? target;
+      double best = double.infinity;
+      for (final p in _serverPlayers.values) {
+        if (p.id == bot.id || !p.isAlive) continue;
+        final d = (p.pos - bot.pos).distance;
+        if (d < best) {
+          best = d;
+          target = p;
+        }
+      }
+      if (target == null) {
+        bot.inputMoveX = 0;
+        bot.inputStickY = 0;
+        bot.inputShoot = false;
+        continue;
+      }
+      final dx = target.pos.dx - bot.pos.dx;
+      final dy = target.pos.dy - bot.pos.dy;
+      bot.inputMoveX = dx.abs() > 140 ? dx.sign * 0.9 : 0.0;
+      bot.inputStickY = dy < -60 ? -1.0 : 0.0;
+      bot.aimAngle = atan2(dy, dx);
+      double delay = (_botFireDelay[bot.id] ?? 0) - dt;
+      if (wasShooting && delay <= 0) delay = 0.5;
+      _botFireDelay[bot.id] = delay;
+      bot.inputShoot = best < 620 && delay <= 0;
+    }
   }
 
   void _stepHostPhysics(double dt) {
