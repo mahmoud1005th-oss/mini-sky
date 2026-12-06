@@ -49,8 +49,9 @@ art/references/ui/ holds Mahmoud's 10 original-game UI screenshots (sent 2026-12
 - ref_08_host_lobby_so_long.jpg — host lobby, map picker on So Long (players 12)
 - ref_09_host_lobby_bottle_neck_a.jpg — host lobby, map picker on Bottle Neck (players 11)
 - ref_10_host_lobby_bottle_neck_b.jpg — host lobby, map picker on Bottle Neck (players 6)
+- ref_11_hud.jpg — in-game HUD (authoritative HUD spec): dual virtual sticks (move left, aim/fire right), health + jetpack bars top-left, weapon panel with ammo top-right, grenade button, melee button, reload/weapon-swap, menu button top-right, red laser-sight line
 
-Lobby map picker shows 4 maps: Outpost, Icebox, So Long, Bottle Neck. NOTE: no HUD screenshot was among the 10 — the HUD spec still comes from the nostalgia video (see maps refs above) unless he sends one.
+Lobby map picker shows 4 maps: Outpost, Icebox, So Long, Bottle Neck.
 
 ## Slicing spec (build phase)
 
