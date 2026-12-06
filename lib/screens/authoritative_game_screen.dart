@@ -37,6 +37,28 @@ class _ServerBullet {
   _ServerBullet({required this.pos, required this.vel, required this.ownerId});
 }
 
+// One scattered body piece from the disassembly death effect (no explosion).
+class _BodyPart {
+  Offset pos;
+  Offset vel;
+  double angle;
+  double spin;
+  double life;
+  final bool round;
+  final double size;
+  final Color color;
+  _BodyPart({
+    required this.pos,
+    required this.vel,
+    required this.angle,
+    required this.spin,
+    required this.life,
+    required this.round,
+    required this.size,
+    required this.color,
+  });
+}
+
 class _RenderFighter {
   final String id;
   final String name;
@@ -85,6 +107,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
 
   final Map<String, _ServerPlayer> _serverPlayers = {};
   final List<_ServerBullet> _serverBullets = [];
+  final List<_BodyPart> _deathParts = [];
   final Map<String, RemoteFighterBuffer> _clientBuffers = {};
   final Map<String, String> _playerNames = {};
   List<Offset> _renderedBullets = [];
@@ -376,6 +399,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       }
       _driveBots(dt);
       _stepHostPhysics(dt);
+      _stepDeathFx(dt);
     } else {
       final nowMs = DateTime.now().millisecondsSinceEpoch;
       for (final b in _clientBuffers.values) {
@@ -436,6 +460,51 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       if (wasShooting && delay <= 0) delay = 0.5;
       _botFireDelay[bot.id] = delay;
       bot.inputShoot = best < 620 && delay <= 0;
+    }
+  }
+
+  // Locked death rule: the body disassembles into parts that scatter and
+  // fade out over ~3 seconds. No explosion (grenades excepted, added later).
+  void _spawnDeathFx(_ServerPlayer p) {
+    final rnd = Random(p.deaths * 7919 + p.pos.dx.toInt());
+    final baseColor = p.id == 'p1' ? Colors.greenAccent : Colors.redAccent;
+    const spec = [
+      (true, 10.0),
+      (false, 13.0),
+      (false, 9.0),
+      (false, 9.0),
+      (false, 11.0),
+      (false, 11.0),
+      (false, 12.0),
+      (false, 8.0),
+    ];
+    for (int i = 0; i < spec.length; i++) {
+      final a = rnd.nextDouble() * 2 * pi;
+      final sp = 120 + rnd.nextDouble() * 240;
+      _deathParts.add(_BodyPart(
+        pos: p.pos + Offset(rnd.nextDouble() * 16 - 8, rnd.nextDouble() * 22 - 11),
+        vel: Offset(cos(a) * sp, sin(a) * sp - 170),
+        angle: rnd.nextDouble() * 2 * pi,
+        spin: (rnd.nextDouble() - 0.5) * 10,
+        life: 3.0,
+        round: spec[i].$1,
+        size: spec[i].$2,
+        color: i == 6 ? Colors.white : baseColor,
+      ));
+    }
+  }
+
+  void _stepDeathFx(double dt) {
+    for (int i = _deathParts.length - 1; i >= 0; i--) {
+      final d = _deathParts[i];
+      d.life -= dt;
+      if (d.life <= 0) {
+        _deathParts.removeAt(i);
+        continue;
+      }
+      d.vel = Offset(d.vel.dx, d.vel.dy + 700 * dt);
+      d.pos += d.vel * dt;
+      d.angle += d.spin * dt;
     }
   }
 
@@ -502,8 +571,9 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
             if (target.hp <= 0) {
               target.hp = 0;
               target.deaths++;
-              target.respawnTimer = 3.0;
+              target.respawnTimer = 5.0;
               _serverPlayers[b.ownerId]?.kills++;
+              _spawnDeathFx(target);
             }
             break;
           }
@@ -618,6 +688,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
               camOffset: Offset(camX, camY),
               walls: _walls,
               fighters: fightersToDraw,
+              deathParts: _deathParts,
               bullets: bulletsToDraw,
             ),
           ),
@@ -678,6 +749,84 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           Positioned(left: 20, bottom: 20, child: _SimpleStick(color: Colors.lightBlueAccent, onChanged: (v) => _localMoveStick = v)),
           Positioned(right: 20, bottom: 20, child: _SimpleStick(color: Colors.redAccent, onChanged: (v) => _localAimStick = v)),
 
+          // Locked death flow: parts scatter, then a 5s countdown on a live
+          // scoreboard (own kills green, own deaths red).
+          ValueListenableBuilder<int>(
+            valueListenable: _repaint,
+            builder: (context, _, __) {
+              final dead = widget.isHost
+                  ? ((_serverPlayers['p1']?.isAlive ?? true) == false)
+                  : localHp <= 0;
+              if (!dead) return const SizedBox.shrink();
+              final me = widget.isHost ? _serverPlayers['p1'] : null;
+              final rows = _serverPlayers.values.toList()
+                ..sort((a, b) => b.kills.compareTo(a.kills));
+              return Container(
+                color: Colors.black54,
+                child: Center(
+                  child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xE6141820),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.redAccent),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('YOU DIED',
+                              style: TextStyle(
+                                  color: Colors.redAccent,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 8),
+                          Text(
+                            me != null
+                                ? 'Respawning in ${me.respawnTimer.ceil()}'
+                                : 'Respawning...',
+                            style: const TextStyle(color: Colors.white, fontSize: 16),
+                          ),
+                          if (rows.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            for (final p in rows)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 2),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                        width: 140,
+                                        child: Text(p.name,
+                                            style: const TextStyle(
+                                                color: Colors.white, fontSize: 15))),
+                                    SizedBox(
+                                        width: 60,
+                                        child: Text('K: ${p.kills}',
+                                            style: TextStyle(
+                                                color: p.id == 'p1'
+                                                    ? Colors.greenAccent
+                                                    : Colors.white,
+                                                fontSize: 15))),
+                                    SizedBox(
+                                        width: 60,
+                                        child: Text('D: ${p.deaths}',
+                                            style: TextStyle(
+                                                color: p.id == 'p1'
+                                                    ? Colors.redAccent
+                                                    : Colors.white,
+                                                fontSize: 15))),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+              );
+            },
+          ),
+
           if (_netStatus == LanConnectionStatus.reconnecting || _netStatus == LanConnectionStatus.hostDisconnected)
             Container(
               color: Colors.black87,
@@ -707,6 +856,7 @@ class _AuthoritativePainter extends CustomPainter {
   final List<Rect> walls;
   final List<_RenderFighter> fighters;
   final List<Offset> bullets;
+  final List<_BodyPart> deathParts;
 
   static final Paint _bgPaint = Paint();
   static final Paint _wallPaint = Paint();
@@ -724,6 +874,7 @@ class _AuthoritativePainter extends CustomPainter {
     required this.walls,
     required this.fighters,
     required this.bullets,
+    required this.deathParts,
   }) : super(repaint: repaint);
 
   @override
@@ -748,6 +899,21 @@ class _AuthoritativePainter extends CustomPainter {
       final muzzle = f.pos + Offset(cos(f.aim) * 22, sin(f.aim) * 22);
       canvas.drawLine(f.pos, muzzle, _gunPaint);
       if (f.isLocal) canvas.drawLine(muzzle, f.pos + Offset(cos(f.aim) * 230, sin(f.aim) * 230), _laserPaint);
+    }
+
+    for (final d in deathParts) {
+      final p = Paint()
+        ..color = d.color.withOpacity((d.life / 3.0).clamp(0.0, 1.0));
+      canvas.save();
+      canvas.translate(d.pos.dx, d.pos.dy);
+      canvas.rotate(d.angle);
+      if (d.round) {
+        canvas.drawCircle(Offset.zero, d.size / 2, p);
+      } else {
+        canvas.drawRect(
+            Rect.fromCenter(center: Offset.zero, width: d.size, height: d.size * 0.6), p);
+      }
+      canvas.restore();
     }
 
     for (final b in bullets) {
