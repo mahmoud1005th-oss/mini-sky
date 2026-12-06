@@ -2,7 +2,29 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
-## 2026-12-06 — Outfits are completely free (voice note)
+## 2026-12-06 — End-of-round results screen (text, watching the Mini Militia nostalgia video)
+
+Results at the end of a round show each loser's name in RED and the winner's
+name in GREEN, like the original game.
+
+## 2026-12-06 — Four gameplay rules (voice note, original Mini Militia mechanics to match)
+
+1. Death animation: killed by a weapon -> body breaks apart with NO explosion;
+   body parts fly/scatter then disappear in about 3 seconds.
+   EXCEPTION: grenade kills explode.
+2. Damage model: weapons are the ONLY thing that hurts. Helmets, armor, vests
+   and all outfits are purely cosmetic, zero protection. (Consistent with the
+   all-outfits-free rule.)
+3. Ground weapon pickups: dropped weapons stay on the ground. When a player
+   passes over one, a pickup button appears (recycle-style icon with the
+   weapon inside); tap it to store the weapon. EXCEPTION: if the player
+   already carries that same weapon, the ground weapon disappears on
+   approach — no duplicates.
+4. Off-screen enemy indicators: red triangle arrows at screen edges point to
+   off-screen enemies; the arrow scales bigger as the enemy gets closer; no
+   arrow for enemies visible on screen in front of you.
+
+## 2026-12-06e completely free (voice note)
 
 All outfits are completely free. Nothing is locked. The player can change and
 swap any outfit from the start.
