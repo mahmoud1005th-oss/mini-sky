@@ -314,11 +314,21 @@ class _CharacterCustomizerScreenState extends State<CharacterCustomizerScreen> {
   late Map<String, dynamic> _avatar;
   final List<int> _skinPalette = [0xFFFFDBAC, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF5C3818];
   final List<int> _hairPalette = [0xFF1F1F1F, 0xFF4A3222, 0xFFD4A017, 0xFFB22222, 0xFFE5E7EB, 0xFF00BCD4];
+  late TextEditingController _nameCtrl;
+  String _emoji = '';
+  static const List<String> _emojiChoices = ['', '🔥', '⚡', '👑', '💀', '🌙', '⭐', '🦅', '🐺', '🎯'];
 
   @override
   void initState() {
     super.initState();
     _avatar = Map<String, dynamic>.from(widget.initialAvatar);
+    _nameCtrl = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
   }
 
   String get _currentKey => _tabs[_activeTab].toLowerCase();
@@ -336,7 +346,12 @@ class _CharacterCustomizerScreenState extends State<CharacterCustomizerScreen> {
   }
 
   Future<void> _saveAndExit() async {
-    await ProfileStorage.saveProfile(widget.initialName, _avatar);
+    // Locked spec: free character naming (Arabic must work) + optional emoji
+    // next to the name; the saved name is what they enter the game with.
+    var name = _nameCtrl.text.trim();
+    if (name.isEmpty) name = widget.initialName;
+    final display = _emoji.isEmpty ? name : '$_emoji $name';
+    await ProfileStorage.saveProfile(display, _avatar);
     if (mounted) Navigator.pop(context);
   }
 
@@ -357,6 +372,52 @@ class _CharacterCustomizerScreenState extends State<CharacterCustomizerScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    TextField(
+                      controller: _nameCtrl,
+                      maxLength: 20,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        hintText: 'Your name',
+                        hintStyle: const TextStyle(color: Colors.white38),
+                        filled: true,
+                        fillColor: const Color(0xFF182230),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Colors.white24),
+                        ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 4,
+                      children: _emojiChoices.map((e) {
+                        final active = _emoji == e;
+                        return GestureDetector(
+                          onTap: () => setState(() => _emoji = e),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF182230),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                  color: active ? Colors.amber : Colors.white24,
+                                  width: active ? 2.5 : 1),
+                            ),
+                            child: Center(
+                              child: Text(e.isEmpty ? 'Ø' : e,
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      color: e.isEmpty ? Colors.white38 : Colors.white)),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 8),
                     Container(
                       height: 150,
                       width: 150,
@@ -378,7 +439,19 @@ class _CharacterCustomizerScreenState extends State<CharacterCustomizerScreen> {
                                 color: Color(_avatar['hairColor'] as int? ?? 0xFF1F1F1F),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
+                            Text(
+                              _emoji.isEmpty
+                                  ? _nameCtrl.text.trim()
+                                  : '$_emoji ${_nameCtrl.text.trim()}',
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
                             Text(
                               'Outfit: ${_avatar['outfit'] ?? 0} | Jet: ${_avatar['jetpack'] ?? 1}',
                               style: const TextStyle(color: Colors.white70, fontSize: 11),
