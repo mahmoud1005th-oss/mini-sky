@@ -2,6 +2,11 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 - Splash screen LOCKED (approved by Mahmoud)
+
+Final splash asset approved and locked. Composition: his own golden-soldier splash art (golden armored soldier, dual pistols with muzzle beams, flame jetpack, skull+beret+crossed-rifles emblem with two golden stars, blue jungle) + arched golden bottom title "Mini Malita Power Blower Mod v5" (ends raised, dark red outline, composited by us to his spec) + his own hand-placed red "3" under the skull on the emblem ribbon tip. The final asset is his hand-edited 1376x768 JPEG. No further splash iterations. Note: the flame jetpack on this splash is his own approved art choice; the smoke-from-boots rule still stands for in-game/boot art. The earlier splash composition + transition spec below was superseded by his own art for the static splash; the transition choreography (soldier+text disappear, emblem drops to center, skull gets an eye, machine guns fire, menus cascade) still stands as the menu-entry plan unless he changes it.
+
+
 ## Game rename (Dec 6, 2026)
 
 The game is now named "Mini Malita Power Blower Mod v5". "Mini Sky" is dropped everywhere. Splash bottom golden title carries the full name "Mini Malita Power Blower Mod v5"; watermarks and avatar labels on other screens carry "Mini Malita". This supersedes "MINI SKY" in the splash composition entry below. Mahmoud chose this name explicitly after being cautioned about copying the source mod branding; his decision stands and is recorded here. Art stays original regardless.
