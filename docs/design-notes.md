@@ -51,3 +51,14 @@ Consequence for the loadout/shop screen concept (see art/sheet_11_police_stealth
 bottom-right): keep the loadout/equip screen idea — tabs PRO OUTFITS / STEALTH
 APPAREL / ACCESSORIES / LOADOUT — but WITHOUT coins, gems, or any purchase
 gating. It is a pure open selection screen, not a shop.
+
+## 2026-12-06 — Preview-animation rules (from v2 clip review)
+
+1. Collision in previews: walls and platforms are barriers. In every preview
+   animation, characters move only through openings and corridors, never
+   through solid geometry. (Each preview shows one section of a map, not the
+   full board.)
+2. Death animation (reaffirmed): a weapon kill disassembles the body into
+   separate parts, like the assembled-parts character in the logo; parts
+   fly/scatter, then disappear in about 3 seconds. No explosion (grenade
+   kills excepted, as before).
