@@ -138,9 +138,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       MaterialPageRoute(
         builder: (_) => AuthoritativeGameScreen(
           playerName: _nickname,
-          map: GameMap.survival,
+          map: GameMap.catacombs,
           net: soloNet,
           isHost: true,
+          soloBots: 3,
         ),
       ),
     );
