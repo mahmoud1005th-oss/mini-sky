@@ -2,6 +2,11 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## Game rename (Dec 6, 2026)
+
+The game is now named "Mini Malita Power Blower Mod v5". "Mini Sky" is dropped everywhere. Splash bottom golden title carries the full name "Mini Malita Power Blower Mod v5"; watermarks and avatar labels on other screens carry "Mini Malita". This supersedes "MINI SKY" in the splash composition entry below. Mahmoud chose this name explicitly after being cautioned about copying the source mod branding; his decision stands and is recorded here. Art stays original regardless.
+
+
 ## 2026-12-06 — Splash screen + splash-to-menu transition (voice note, DA2 Power Blower mod splash as composition reference)
 
 Splash composition (faithful to his reference, all art original): skull-with-
