@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
+import 'app_flow.dart';
 import 'game.dart';
 import 'render.dart';
 export 'models/game_map.dart';
 export 'screens/integrated_lobby_screen.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations(
-      [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  runApp(const MiniSkyApp());
+Future<void> main() async {
+  await startFullGameApp();
 }
 
 class MiniSkyApp extends StatelessWidget {
