@@ -2,6 +2,40 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 — CORRECTION: the "maze" IS our own Catacombs v6 map (image + pixel verification)
+
+He re-sent the maze image in clean full resolution and said it is our own work
+("you drew it yourself"). Verified pixel-wise: his clean image is our approved
+Catacombs v6 map render (ms_catacombs_v6_map-1d9576fe.png) — identical 1672x941
+dimensions, RMS diff ~4.5 per channel = JPEG recompression of the SAME image.
+We delivered that exact file to him at 2:22 PM today. He was right.
+
+Decision: the maze he wants the saw in = Catacombs v6, our approved map. NO new
+maze map needed. The saw's home is Catacombs, exactly like the original game.
+
+This CORRECTS the earlier same-day entries that treated his image as an external
+game's map and launched an original maze redesign. Maze concept v1 and full-art
+renders v2b/v3 are kept as unused variants only, not the direction.
+
+Standing lesson (second time today): when he forwards art back claiming it is
+ours, verify against OUR delivered files before assuming it is external.
+
+## 2026-12-06 — PvP reframe: NO hero, NO enemy — style presets + player customization (text)
+
+Design correction from Mahmoud: the game is PvP with friends, free-for-all.
+Every player sees every other player as an enemy. There is NO designated hero
+and NO designated enemy character.
+
+Every player can change their own soldier's outfit/appearance themselves
+(customization). The layered 256x256 parts system fits this: the parts are the
+customization units.
+
+The camo parts sheet and the balaclava parts sheet are NOT "hero" and "enemy".
+They are the first two STYLE PRESETS every player can pick from and customize.
+
+Naming rule: docs and UI must never say hero/enemy. Say style preset, outfit
+preset, player customization.
+
 ## 2026-12-06 - HUD v4 APPROVED + EMP and infinite-ammo locked
 
 1. HUD mockup v4 APPROVED by Mahmoud ("everything here is good"): night war-mood HUD, health/jetpack bars, weapon-swap, rifle ammo panel + grenade + menu, joystick, aim circles, fist; laser/aim lines stop at first solid geometry.
