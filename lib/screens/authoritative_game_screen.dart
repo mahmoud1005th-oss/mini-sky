@@ -90,7 +90,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   List<Offset> _renderedBullets = [];
 
   StreamSubscription<LanConnectionStatus>? _statusSub;
-  StreamSubscription>? _msgSub;
+  StreamSubscription<Map<String, dynamic>>? _msgSub;
   LanConnectionStatus _netStatus = LanConnectionStatus.connected;
 
   final Map<String, double> _botFireDelay = {};
