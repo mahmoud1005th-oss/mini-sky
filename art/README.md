@@ -1,6 +1,6 @@
 # Mini Sky — Character & Outfit Art Source
 
-Six original art sheets (chibi style, thick outlines, cel shading). These are the source of truth for all player character and outfit art in the build phase.
+Eleven original art sheets (chibi style, thick outlines, cel shading). These are the source of truth for all player character and outfit art in the build phase.
 
 ## Inventory
 
@@ -12,12 +12,18 @@ Six original art sheets (chibi style, thick outlines, cel shading). These are th
 | sheet_04_soldiers_b.jpg | 8 soldier characters: green beret, desert bandana, arctic sniper, night-ops, ghillie (standing + prone in one cell), red beret shotgun, UN medic, juggernaut minigun |
 | sheet_05_characters_c.jpg | 8 full characters: cyber armor, hazmat, ninja red headband, rocket pilot, punk mohawk, gold knight, pirate, skeleton soldier |
 | sheet_06_unarmed_d.jpg | 8 unarmed full characters: general, cowboy, forest ranger, camo sheriff, police, tuxedo agent, astronaut, lumberjack |
+| sheet_07_fantasy_costumes.jpg | Fantasy/costume pieces: skull masks, pirate hats, crowns, capes (red, Superman, star), skeleton suits, king robes, sailor coat + striped shirt + eyepatch, 3 gas masks, horn, bandana, elf hat/outfit, Santa hat/suit, snowman, alien suits, teddy bear suits, shark mask, eye mask |
+| sheet_08_civilian_clothes.jpg | Civilian clothing: t-shirts (striped, skull-print, plain), hoodies (many colors), leather/denim/camo jackets, jeans/cargo/joggers/shorts, cowboy caps, baseball caps, beanies, sneakers/boots/shoes |
+| sheet_09_military_set.jpg | Military set: full camo uniforms (green/desert/urban/SWAT), t-shirts, camo jackets, tactical vests (many), cargo pants, combat boots, helmets, boonie hats, berets, knee pads, belts/holsters, gloves |
+| sheet_10_mech_scifi.jpg | Mech/sci-fi set: heavy mech armor suits (blue/green/orange/olive/tan/black), astronaut suits (white/blue/red), chest armor pieces, sci-fi helmets with visors, space helmets, jetpacks/rocket packs (several) |
+| sheet_11_police_stealth.jpg | Military/police/stealth pieces: berets, caps, helmets, gas masks, full uniforms (desert vest, green army, police blue, camo), ninja/hooded/stealth suits, trench coat, bandanas, vests, boots, gloves. NOTE: bottom-right corner holds the user's SHOP UI concept bar: tabs "PRO OUTFITS / STEALTH APPAREL / ACCESSORIES / LOADOUT", COINS: 500, GEMS: 20, EQUIP buttons — this is his loadout/shop screen UI idea, not character art |
 
 ## Totals
 
-- 32 full characters (4 sheets x 8)
-- 1 modular parts sheet
-- 1 gear sheet (21 pieces)
+- 32 full characters (sheets 02, 04, 05, 06: 4 sheets x 8)
+- 1 modular parts sheet (sheet 01)
+- 6 gear/outfit/clothing sheets (03, 07, 08, 09, 10, 11)
+- 1 shop/loadout screen UI concept (embedded in sheet 11, bottom-right)
 
 ## Slicing spec (build phase)
 
