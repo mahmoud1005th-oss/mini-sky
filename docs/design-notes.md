@@ -2,6 +2,14 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
+## 2026-12-06 - HUD v4 APPROVED + EMP and infinite-ammo locked
+
+1. HUD mockup v4 APPROVED by Mahmoud ("everything here is good"): night war-mood HUD, health/jetpack bars, weapon-swap, rifle ammo panel + grenade + menu, joystick, aim circles, fist; laser/aim lines stop at first solid geometry.
+2. EMP duration: 8 seconds. LOCKED.
+3. Infinite-ammo type: LITERALLY infinite - no reload ever. The player fires continuously, bullets never run out, no magazine refill at all. LOCKED. (This is one of the two infinite-ammo types; applies to the weapons he picked.)
+4. New priority from him: improve character graphics - more detail and polish on the layered 256x256 parts, previews for his approval before any build.
+
+
 ## 2026-12-06 - Saw map correction + new maze map (mataha)
 
 Correction: the saw is NOT a Catacombs-only weapon. It belongs to a new maze map (Arabic: mataha). His reference (a top-down maze layout screenshot from another game's video) is layout inspiration only - our maze map will be original art in the same spirit: desert/Egypt tones, walled maze corridors, a central room. Nothing copied. Map design to be drafted for his approval before any build.
