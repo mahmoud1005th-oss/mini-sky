@@ -35,6 +35,23 @@ art/references/maps/ holds ORIGINAL-GAME MAP REFERENCES (Mini Militia nostalgia 
 - ref_jungle_map_a.jpg, ref_jungle_map_b.jpg — jungle map, 2 shots
 - ref_nostalgia_edit_hud.mp4 — 20s CapCut nostalgia edit; ends with real gameplay showing the dual-stick HUD (left move stick, right aim stick, fire button, health bar, weapon icon top-right) — HUD/control-layout reference
 
+### UI flow references — AUTHORITATIVE Phase 1 UI spec
+
+art/references/ui/ holds Mahmoud's 10 original-game UI screenshots (sent 2026-12-06, "the design you will work on"). These are the AUTHORITATIVE UI FLOW SPEC for Phase 1 menus/lobby: mirror the STRUCTURE and FLOW in our approved art style; never copy the assets, text art, or backgrounds themselves.
+
+- ref_01_splash.jpg — splash screen (mod title art)
+- ref_02_main_menu.jpg — main menu: UPGRADE / QUICK PLAY / MULTIPLAYER / SOLO PLAY / SETTINGS center stack; LOGIN / NEWS / HELP side buttons; profile top-right
+- ref_03_game_mode_menu.jpg — game-mode menu: SURVIVAL CO-OP / DEATHMATCH / CUSTOM / FRIENDS / SCORES + BACK
+- ref_04_multiplayer_submenu.jpg — multiplayer submenu: ONLINE / LAN WIFI + BACK
+- ref_05_local_game.jpg — local game browser: "FOUND 0 GAMES (SEARCHING...)" with JOIN center, BACK left, HOST right
+- ref_06_host_lobby_outpost.jpg — host lobby, map picker on Outpost: PLAYERS 12 +/-, TIME 06:30 +/-, DM mode button, DONE; "WAITING FOR PLAYERS TO JOIN..." bottom; host profile top-left
+- ref_07_host_lobby_icebox.jpg — host lobby, map picker on Icebox (players 12)
+- ref_08_host_lobby_so_long.jpg — host lobby, map picker on So Long (players 12)
+- ref_09_host_lobby_bottle_neck_a.jpg — host lobby, map picker on Bottle Neck (players 11)
+- ref_10_host_lobby_bottle_neck_b.jpg — host lobby, map picker on Bottle Neck (players 6)
+
+Lobby map picker shows 4 maps: Outpost, Icebox, So Long, Bottle Neck. NOTE: no HUD screenshot was among the 10 — the HUD spec still comes from the nostalgia video (see maps refs above) unless he sends one.
+
 ## Slicing spec (build phase)
 
 Full characters are sliced into separate 256x256 transparent layer PNGs (Gemini slicing spec):
