@@ -2,7 +2,14 @@
 
 Design decisions recorded from Mahmoud's own instructions. Newest on top.
 
-## 2026-12-06 — End-of-round results screen (text, watching the Mini Militia nostalgia video)
+## 2026-12-06 — Jetpack thrust from the legs (voice note, gameplay-view mockup feedback)
+
+The jetpack is in the LEGS: the character flies from rocket thrust at his
+feet. There is NO jetpack on the back. Also: characters are small relative to
+the map (real-gameplay proportions), and gameplay views are framed from inside
+the map as the in-game camera sees them.
+
+## 2026-12-06nd results screen (text, watching the Mini Militia nostalgia video)
 
 Results at the end of a round show each loser's name in RED and the winner's
 name in GREEN, like the original game.
