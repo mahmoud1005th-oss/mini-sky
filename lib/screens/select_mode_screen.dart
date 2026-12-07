@@ -3,6 +3,7 @@ import '../app_flow.dart' show CharacterCustomizerScreen;
 import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
+import '../services/sound_service.dart';
 import '../ui/golden_menu.dart';
 import 'authoritative_game_screen.dart';
 import 'play_type_screen.dart';
@@ -22,6 +23,7 @@ class _SelectModeScreenState extends State<SelectModeScreen> {
   @override
   void initState() {
     super.initState();
+    SoundService.startThemeMusic();
     _refreshProfile();
   }
 
