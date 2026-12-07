@@ -57,9 +57,21 @@ class _SplashScreenState extends State<SplashScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
+          // Edge-matched gradient behind the locked splash art: the image
+          // must fit whole (logo + full title visible), never cropped.
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Color(0xFF04307C), Color(0xFF0269A7)],
+              ),
+            ),
+          ),
+          Center(
+            child: Image.asset(
             'assets/images/splash_cover.png',
-            fit: BoxFit.cover,
+            fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Container(
               decoration: const BoxDecoration(
                 gradient: RadialGradient(
@@ -78,6 +90,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
           const Positioned(
