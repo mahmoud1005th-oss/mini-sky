@@ -15,12 +15,19 @@ class HostLobbyScreen extends StatefulWidget {
 }
 
 class _HostLobbyScreenState extends State<HostLobbyScreen> {
+  static const _mapAssets = <GameMap, String>{
+    GameMap.outpost: 'assets/images/map_outpost.jpg',
+    GameMap.catacombs: 'assets/images/map_catacombs.jpg',
+    GameMap.snowBlind: 'assets/images/map_icebox.jpg',
+    GameMap.jungle: 'assets/images/map_jungle.jpg',
+    GameMap.survival: 'assets/images/map_solong.jpg',
+  };
   static const _maps = <GameMap, String>{
     GameMap.outpost: 'OUTPOST',
     GameMap.catacombs: 'CATACOMBS',
-    GameMap.snowBlind: 'SNOW BLIND',
+    GameMap.snowBlind: 'ICEBOX',
     GameMap.jungle: 'JUNGLE',
-    GameMap.survival: 'SURVIVAL',
+    GameMap.survival: 'SO LONG',
   };
   int _mapIndex = 1; // CATACOMBS
   int _maxPlayers = 12;
@@ -91,15 +98,18 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
                   child: PanelBox(
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: _map == GameMap.catacombs
-                          ? Image.asset('assets/images/map_catacombs.png', fit: BoxFit.contain)
-                          : Center(
-                              child: Text(
-                                _maps[_map]!,
-                                style: baloo(22, kAmber),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
+                      child: Image.asset(
+                        _mapAssets[_map]!,
+                        fit: BoxFit.contain,
+                        // Until the preview art lands, show the map name.
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Text(
+                            _maps[_map]!,
+                            style: baloo(22, kAmber),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     ),
                   )),
               DPos(66, 330, 56, 56, child: OctoArrow(pointsRight: false, onTap: () => _cycleMap(-1))),
