@@ -66,6 +66,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
           map: _map,
           net: LanNetworkService(),
           isHost: true,
+          matchSeconds: _minutes * 60 + _seconds,
         ),
       ),
     );
