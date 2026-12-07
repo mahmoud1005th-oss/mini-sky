@@ -112,6 +112,7 @@ class AuthoritativeGameScreen extends StatefulWidget {
   final bool isHost;
   final int soloBots;
   final int matchSeconds;
+  final int maxPlayers;
 
   const AuthoritativeGameScreen({
     super.key,
@@ -121,6 +122,7 @@ class AuthoritativeGameScreen extends StatefulWidget {
     required this.isHost,
     this.soloBots = 0,
     this.matchSeconds = 180,
+    this.maxPlayers = 12,
   });
 
   @override
@@ -205,6 +207,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           pos: _spawnFor(id),
         );
       }
+      widget.net.maxPlayers = widget.maxPlayers;
       widget.net.startHostRoom("${widget.playerName}'s Room", _buildHostState).then((url) {
         if (mounted) setState(() => _qrUrl = url);
       });
