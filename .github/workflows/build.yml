@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Theme song is committed as 4 byte-split parts (GitHub web upload caps
+      # file size); reassemble before bundling. MP3 frames concatenate losslessly.
+      - run: |
+          cat assets/audio/music/theme_song.paa assets/audio/music/theme_song.pab assets/audio/music/theme_song.pac assets/audio/music/theme_song.pad > assets/audio/music/theme_song.mp3
       - uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
