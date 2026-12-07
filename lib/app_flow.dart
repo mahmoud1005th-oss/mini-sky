@@ -42,6 +42,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _bootApp() async {
     await SoundService.init().catchError((_) {});
+    SoundService.startThemeMusic();
     await ProfileStorage.loadProfile();
     await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
