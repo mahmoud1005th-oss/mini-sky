@@ -111,6 +111,7 @@ class AuthoritativeGameScreen extends StatefulWidget {
   final LanNetworkService net;
   final bool isHost;
   final int soloBots;
+  final int matchSeconds;
 
   const AuthoritativeGameScreen({
     super.key,
@@ -119,6 +120,7 @@ class AuthoritativeGameScreen extends StatefulWidget {
     required this.net,
     required this.isHost,
     this.soloBots = 0,
+    this.matchSeconds = 180,
   });
 
   @override
@@ -159,6 +161,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   int _lastInputSendMs = 0;   // لتحديد الإرسال بـ 30Hz (كل 33ms)
   bool _zoomActive = false;
   bool _matchEnded = false;
+  bool _matchClockSet = false;
 
   late final List<Rect> _walls;
 
@@ -207,6 +210,10 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       });
     }
 
+    if (!_matchClockSet) {
+      _matchTimeSec = widget.matchSeconds.toDouble();
+      _matchClockSet = true;
+    }
     _statusSub = widget.net.connectionStatus.listen((s) {
       if (mounted) setState(() => _netStatus = s);
     });
@@ -887,7 +894,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('TIME LEFT: ${_matchTimeSec.ceil()}s',
+            Text('TIME LEFT: ${(_matchTimeSec.ceil() ~/ 60).toString().padLeft(2, '0')}:${(_matchTimeSec.ceil() % 60).toString().padLeft(2, '0')}',
                 style: const TextStyle(color: Colors.white70)),
             if (!widget.isHost)
               Text('PING: ${widget.net.currentPingMs}ms',
