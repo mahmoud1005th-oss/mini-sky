@@ -3,6 +3,7 @@ import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
 import '../ui/golden_menu.dart';
+import '../ui/classic_menu.dart';
 import 'authoritative_game_screen.dart';
 
 // HOST MATCH LOBBY - approved design. Design canvas 1280x714.
@@ -85,63 +86,32 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kNavyDeep,
+      backgroundColor: const Color(0xFF2A140E),
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_lobby.png'),
+          const ClassicBackdrop(night: false),
           DesignCanvas(
             designW: 1280,
             designH: 714,
             children: [
-              // Map preview panel
-              DPos(60, 140, 260, 280,
+              // Host chip, top-left.
+              DPos(60, 60, 300, 56,
                   child: PanelBox(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Image.asset(
-                        _mapAssets[_map]!,
-                        fit: BoxFit.contain,
-                        // Until the preview art lands, show the map name.
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Text(
-                            _maps[_map]!,
-                            style: baloo(22, kAmber),
-                            textAlign: TextAlign.center,
-                          ),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 10),
+                        const SizedBox(width: 34, height: 34, child: Image(image: AssetImage('assets/images/bust.png'))),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(_nickname, style: baloo(17, Colors.white), overflow: TextOverflow.ellipsis)),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: Text('HOST', style: baloo(15, kAmber)),
                         ),
-                      ),
-                    ),
-                  )),
-              DPos(66, 330, 56, 56, child: OctoArrow(pointsRight: false, onTap: () => _cycleMap(-1))),
-              DPos(314, 330, 56, 56, child: OctoArrow(onTap: () => _cycleMap(1))),
-              // PLAYERS selector
-              DPos(512, 150, 240, 84,
-                  child: PanelBox(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('PLAYERS', style: baloo(15, Colors.white70, spacing: 2)),
-                        Text('$_maxPlayers', style: baloo(30, kAmber)),
                       ],
                     ),
                   )),
-              DPos(478, 162, 56, 56, child: OctoArrow(pointsRight: false, onTap: () => _cyclePlayers(-1))),
-              DPos(746, 162, 56, 56, child: OctoArrow(onTap: () => _cyclePlayers(1))),
-              // TIME selector
-              DPos(512, 252, 240, 84,
-                  child: PanelBox(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('TIME', style: baloo(15, Colors.white70, spacing: 2)),
-                        Text(_timeLabel, style: baloo(30, kAmber)),
-                      ],
-                    ),
-                  )),
-              DPos(478, 264, 56, 56, child: OctoArrow(pointsRight: false, onTap: () => _cycleTime(-1))),
-              DPos(746, 264, 56, 56, child: OctoArrow(onTap: () => _cycleTime(1))),
-              // Players list panel
-              DPos(782, 140, 430, 280,
+              // Players list panel, left.
+              DPos(60, 200, 500, 360,
                   child: PanelBox(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,12 +142,59 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
                       ],
                     ),
                   )),
-              DPos(778, 452, 160, 60,
-                  child: ChamferButton(label: 'DM', fontSize: 24, onTap: () {})),
-              DPos(1052, 452, 160, 60,
-                  child: ChamferButton(label: 'DONE', primary: true, fontSize: 24, onTap: _start)),
+              // Map selector, right column.
+              DPos(990, 224, 258, 28,
+                  child: Center(child: Text(_maps[_map]!, style: baloo(20, Colors.white, spacing: 3)))),
+              DPos(990, 264, 56, 56,
+                  child: SlantButton(label: '<', fontSize: 26, onTap: () => _cycleMap(-1))),
+              DPos(1054, 254, 130, 88,
+                  child: PanelBox(
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Image.asset(
+                        _mapAssets[_map]!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Text(_maps[_map]!, style: baloo(14, kAmber), textAlign: TextAlign.center),
+                        ),
+                      ),
+                    ),
+                  )),
+              DPos(1192, 264, 56, 56,
+                  child: SlantButton(label: '>', fontSize: 26, onTap: () => _cycleMap(1))),
+              // PLAYERS selector.
+              DPos(990, 364, 258, 26,
+                  child: Center(child: Text('PLAYERS', style: baloo(15, Colors.white70, spacing: 3)))),
+              DPos(990, 396, 56, 56,
+                  child: SlantButton(label: '<', fontSize: 26, onTap: () => _cyclePlayers(-1))),
+              DPos(1054, 392, 130, 60,
+                  child: PanelBox(
+                    child: Center(child: Text('$_maxPlayers', style: baloo(28, kAmber))),
+                  )),
+              DPos(1192, 396, 56, 56,
+                  child: SlantButton(label: '>', fontSize: 26, onTap: () => _cyclePlayers(1))),
+              // TIME selector.
+              DPos(990, 466, 258, 26,
+                  child: Center(child: Text('TIME', style: baloo(15, Colors.white70, spacing: 3)))),
+              DPos(990, 498, 56, 56,
+                  child: SlantButton(label: '<', fontSize: 26, onTap: () => _cycleTime(-1))),
+              DPos(1054, 494, 130, 60,
+                  child: PanelBox(
+                    child: Center(child: Text(_timeLabel, style: baloo(28, kAmber))),
+                  )),
+              DPos(1192, 498, 56, 56,
+                  child: SlantButton(label: '>', fontSize: 26, onTap: () => _cycleTime(1))),
+              // DM + DONE.
+              DPos(990, 580, 110, 54,
+                  child: SlantButton(label: 'DM', fontSize: 22, onTap: () {})),
+              DPos(1118, 580, 130, 54,
+                  child: SlantButton(label: 'DONE', fontSize: 22, onTap: _start)),
+              // Waiting line.
+              DPos(930, 656, 318, 24,
+                  child: Text('WAITING FOR PLAYERS TO JOIN...',
+                      style: baloo(13, Colors.white70, spacing: 1), textAlign: TextAlign.right)),
               DPos(24, 640, 160, 54,
-                  child: ChamferButton(label: 'BACK', fontSize: 22, onTap: () => Navigator.pop(context))),
+                  child: SlantButton(label: 'BACK', fontSize: 22, onTap: () => Navigator.pop(context))),
             ],
           ),
         ],
