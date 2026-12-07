@@ -1295,6 +1295,32 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   }
 }
 
+class _MapTheme {
+  final Color bg;
+  final Color wall;
+  final Color outline;
+  final Color grass;
+  const _MapTheme(this.bg, this.wall, this.outline, this.grass);
+}
+
+// Bright classic themes per arena: pale sky corridors, light earth walls,
+// thin dark rocky outlines, grass on the wall tops. ICEBOX = snowBlind,
+// SO LONG = survival (enum ids kept so game logic is untouched).
+_MapTheme _mapTheme(GameMap map) {
+  switch (map) {
+    case GameMap.catacombs:
+      return const _MapTheme(Color(0xFFD7ECFA), Color(0xFFC9B18C), Color(0xFF4A3B2A), Color(0xFF7CB350));
+    case GameMap.outpost:
+      return const _MapTheme(Color(0xFFCBE7F7), Color(0xFFD9C294), Color(0xFF5A4632), Color(0xFF8FBC5A));
+    case GameMap.snowBlind:
+      return const _MapTheme(Color(0xFF7FCCF5), Color(0xFFF4F8FB), Color(0xFF4E5E78), Color(0xFFFFFFFF));
+    case GameMap.jungle:
+      return const _MapTheme(Color(0xFFCDEBF8), Color(0xFF9C7A52), Color(0xFF3E2F1F), Color(0xFF5FAE3E));
+    case GameMap.survival:
+      return const _MapTheme(Color(0xFFCFE9FA), Color(0xFFE3CFA3), Color(0xFF6B5233), Color(0xFFB9C25E));
+  }
+}
+
 class _AuthoritativePainter extends CustomPainter {
   final GameMap map;
   final Offset camOffset;
@@ -1308,6 +1334,7 @@ class _AuthoritativePainter extends CustomPainter {
   static final Paint _bgPaint = Paint();
   static final Paint _wallPaint = Paint();
   static final Paint _outlinePaint = Paint()..color = const Color(0xFF111827)..style = PaintingStyle.stroke..strokeWidth = 2;
+  static final Paint _grassPaint = Paint()..strokeWidth = 2..strokeCap = StrokeCap.round;
   static final Paint _fighterPaint = Paint();
   static final Paint _gunPaint = Paint()..color = Colors.white..strokeWidth = 4;
   static final Paint _laserPaint = Paint()..color = Colors.redAccent.withOpacity(0.45)..strokeWidth = 1.5;
@@ -1328,8 +1355,11 @@ class _AuthoritativePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _bgPaint.color = map == GameMap.catacombs ? const Color(0xFF3E2F1F) : (map == GameMap.snowBlind ? const Color(0xFF1E3448) : const Color(0xFF1E3A5F));
-    _wallPaint.color = map == GameMap.catacombs ? const Color(0xFF8C7250) : (map == GameMap.snowBlind ? const Color(0xFF8CBCE6) : const Color(0xFF5D4C3C));
+    final theme = _mapTheme(map);
+    _bgPaint.color = theme.bg;
+    _wallPaint.color = theme.wall;
+    _outlinePaint.color = theme.outline;
+    _grassPaint.color = theme.grass;
 
     canvas.drawRect(Offset.zero & size, _bgPaint);
     canvas.save();
@@ -1338,6 +1368,12 @@ class _AuthoritativePainter extends CustomPainter {
     for (final w in walls) {
       canvas.drawRect(w, _wallPaint);
       canvas.drawRect(w, _outlinePaint);
+      // Grass tufts along the top edge of each wall mass (classic look).
+      for (double x = w.left + 8; x < w.right - 8; x += 26) {
+        final base = Offset(x, w.top + 1);
+        canvas.drawLine(base, base + const Offset(-3, -7), _grassPaint);
+        canvas.drawLine(base + const Offset(3, 0), base + const Offset(6, -7), _grassPaint);
+      }
     }
 
     for (final f in fighters) {
