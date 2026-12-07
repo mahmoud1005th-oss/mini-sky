@@ -4,6 +4,7 @@ import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
 import '../ui/golden_menu.dart';
+import '../ui/classic_menu.dart';
 import 'authoritative_game_screen.dart';
 import 'host_lobby_screen.dart';
 import 'integrated_lobby_screen.dart' show QrScannerScreen;
@@ -125,16 +126,19 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
   Widget build(BuildContext context) {
     final rooms = _rooms.values.toList();
     return Scaffold(
-      backgroundColor: kNavyDeep,
+      backgroundColor: const Color(0xFF2A140E),
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_local_game.png'),
+          const ClassicBackdrop(night: false),
           DesignCanvas(
-            designW: 1376,
-            designH: 768,
+            designW: 1280,
+            designH: 714,
             children: [
-              // Room list panel over his panel area
-              DPos(40, 200, 720, 400,
+              // Title.
+              DPos(0, 84, 1280, 50,
+                  child: Center(child: Text('LOCAL GAME', style: baloo(34, Colors.white, spacing: 6)))),
+              // Room list panel.
+              DPos(280, 180, 720, 400,
                   child: PanelBox(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +146,7 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                           child: Text(
-                            rooms.isEmpty ? 'FOUND 0 GAMES:  SEARCHING...' : 'FOUND ${rooms.length} GAME${rooms.length == 1 ? '' : 'S'}:',
+                            rooms.isEmpty ? 'FOUND 0 GAMES:  ( SEARCHING... )' : 'FOUND ${rooms.length} GAME${rooms.length == 1 ? '' : 'S'}:',
                             style: baloo(22, Colors.white),
                           ),
                         ),
@@ -195,24 +199,20 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
                       ],
                     ),
                   )),
-              DPos(8, 370, 56, 56, child: OctoArrow(pointsRight: false, onTap: () {})),
-              DPos(776, 370, 56, 56, child: OctoArrow(onTap: () {})),
               DPos(24, 638, 180, 54,
-                  child: ChamferButton(label: 'BACK', fontSize: 22, onTap: () => Navigator.pop(context))),
-              DPos(898, 638, 200, 54,
-                  child: ChamferButton(
+                  child: SlantButton(label: 'BACK', fontSize: 22, onTap: () => Navigator.pop(context))),
+              DPos(430, 638, 200, 54,
+                  child: SlantButton(
                     label: _joining ? 'JOINING...' : 'JOIN',
-                    primary: true,
                     fontSize: 24,
                     onTap: _rooms.isEmpty || _joining ? null : _join,
                   )),
-              DPos(1122, 638, 206, 54,
-                  child: ChamferButton(label: 'QR SCAN', fontSize: 22, onTap: _scanQr)),
-              DPos(960, 84, 368, 84,
-                  child: ChamferButton(
+              DPos(646, 638, 170, 54,
+                  child: SlantButton(label: 'QR SCAN', fontSize: 22, onTap: _scanQr)),
+              DPos(1072, 638, 184, 54,
+                  child: SlantButton(
                     label: 'HOST',
-                    primary: true,
-                    fontSize: 34,
+                    fontSize: 24,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const HostLobbyScreen()),
