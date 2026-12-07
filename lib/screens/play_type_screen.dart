@@ -3,6 +3,7 @@ import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
 import '../ui/golden_menu.dart';
+import '../ui/classic_menu.dart';
 import 'authoritative_game_screen.dart';
 import 'local_game_screen.dart';
 
@@ -43,30 +44,30 @@ class _PlayTypeScreenState extends State<PlayTypeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kNavyDeep,
+      backgroundColor: const Color(0xFF2A140E),
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_play_type.png'),
+          const ClassicBackdrop(night: false),
           DesignCanvas(
-            designW: 1376,
-            designH: 768,
+            designW: 1280,
+            designH: 714,
             children: [
-              DPos(24, 640, 160, 54,
-                  child: ChamferButton(
-                    label: 'BACK',
-                    fontSize: 22,
-                    onTap: () => Navigator.pop(context),
-                  )),
-              DPos(1150, 478, 178, 54,
-                  child: ChamferButton(label: 'SOLO', fontSize: 22, onTap: _openSolo)),
-              DPos(1150, 546, 178, 54,
-                  child: ChamferButton(
+              DPos(440, 230, 400, 72,
+                  child: SlantButton(label: 'SOLO', fontSize: 26, onTap: _openSolo)),
+              DPos(440, 330, 400, 72,
+                  child: SlantButton(
                     label: 'LAN WIFI',
-                    fontSize: 22,
+                    fontSize: 26,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const LocalGameScreen()),
                     ),
+                  )),
+              DPos(24, 640, 180, 54,
+                  child: SlantButton(
+                    label: 'BACK',
+                    fontSize: 22,
+                    onTap: () => Navigator.pop(context),
                   )),
             ],
           ),
