@@ -20,12 +20,14 @@ class LanRoomInfo {
   final String hostIp;
   final int port;
   final int playerCount;
+  final int maxPlayers;
 
   LanRoomInfo({
     required this.roomName,
     required this.hostIp,
     required this.port,
     required this.playerCount,
+    this.maxPlayers = 12,
   });
 
   String get wsUrl => 'ws://$hostIp:$port';
@@ -218,6 +220,12 @@ class LanNetworkService with WidgetsBindingObserver {
   }
 
   // --- 1. تشغيل المضيف ---
+  /// Host-configured cap (lobby PLAYERS selector). Host counts as one.
+  int maxPlayers = 12;
+
+  bool _roomFull = false;
+  bool get roomFull => _roomFull;
+
   Future<String> startHostRoom(
     String roomName,
     Map<String, dynamic> Function() buildFullState,
@@ -252,6 +260,7 @@ class LanNetworkService with WidgetsBindingObserver {
         'ip': hostIpAddress,
         'port': wsPort,
         'count': _sessions.length + 1,
+        'max': maxPlayers,
       }));
       _hostBroadcastSocket?.send(bytes, InternetAddress('255.255.255.255'), udpPort);
       if (subnetBroadcast != null) {
@@ -359,6 +368,14 @@ class LanNetworkService with WidgetsBindingObserver {
         String rawName = (decoded['name'] is String) ? (decoded['name'] as String).trim() : 'Soldier';
         if (rawName.length > 16) rawName = rawName.substring(0, 16);
 
+        // Room cap from the lobby PLAYERS selector: host counts as one seat.
+        // Known uuids are rejoins and always keep their seat.
+        if (!_knownPlayerIds.containsKey(uuid) && _sessions.length + 1 >= maxPlayers) {
+          socket.add(jsonEncode({'type': 'room_full'}));
+          socket.close();
+          return;
+        }
+
         final assignedId = _knownPlayerIds.putIfAbsent(uuid, () => 'p${_nextPlayerNum++}');
 
         // إغلاق السوكيت القديم لنفس الـ playerId فوراً بدون إرسال player_left
@@ -450,6 +467,7 @@ class LanNetworkService with WidgetsBindingObserver {
             hostIp: data['ip'] as String,
             port: data['port'] as int,
             playerCount: (data['count'] as int?) ?? 1,
+            maxPlayers: (data['max'] as int?) ?? 12,
           ));
         }
       } catch (_) {}
@@ -463,11 +481,23 @@ class LanNetworkService with WidgetsBindingObserver {
     _clientName = playerName.length > 16 ? playerName.substring(0, 16) : playerName;
     _manualDisconnect = false;
     _reconnectAttempts = 0;
+    _roomFull = false;
+    assignedPlayerId = null;
 
     final clean = input.trim();
     final url = clean.startsWith('ws://') ? clean : 'ws://$clean:$wsPort';
     _lastConnectedUrl = url;
     await _connectClient(url);
+    // Wait for the host's verdict: 'welcome' seats us, 'room_full' rejects us.
+    final sw = Stopwatch()..start();
+    while (assignedPlayerId == null && !_roomFull && sw.elapsed < const Duration(seconds: 4)) {
+      await Future.delayed(const Duration(milliseconds: 50));
+    }
+    if (_roomFull || assignedPlayerId == null) {
+      _manualDisconnect = true;
+      try { await _clientChannel?.sink.close(); } catch (_) {}
+      return false;
+    }
     return true;
   }
 
@@ -514,6 +544,13 @@ class LanNetworkService with WidgetsBindingObserver {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic> || decoded['type'] is! String) return;
       final type = decoded['type'] as String;
+
+      if (type == 'room_full') {
+        _roomFull = true;
+        _manualDisconnect = true;
+        _statusCtrl.add(LanConnectionStatus.disconnected);
+        return;
+      }
 
       if (type == 'welcome') {
         assignedPlayerId = decoded['playerId'] as String?;
