@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart'; // فيه IntegratedLobbyScreen و GameMap
 import 'screens/authoritative_game_screen.dart';
+import 'screens/select_mode_screen.dart';
 import 'services/lan_network_service.dart';
 import 'services/profile_storage.dart';
 import 'services/sound_service.dart';
@@ -46,7 +47,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const MainMenuScreen()),
+      MaterialPageRoute(builder: (_) => const SelectModeScreen()),
     );
   }
 
@@ -109,195 +110,6 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ==========================================
-// 2. القائمة الرئيسية (Main Menu)
-// ==========================================
-
-class MainMenuScreen extends StatefulWidget {
-  const MainMenuScreen({super.key});
-
-  @override
-  State<MainMenuScreen> createState() => _MainMenuScreenState();
-}
-
-class _MainMenuScreenState extends State<MainMenuScreen> {
-  String _nickname = 'Soldier_01';
-  Map<String, dynamic> _avatar = {'skin': 0xFFE0AC69, 'hair': 1, 'beard': 1, 'outfit': 0};
-  bool _soundEnabled = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshProfile();
-  }
-
-  Future<void> _refreshProfile() async {
-    final prof = await ProfileStorage.loadProfile();
-    if (!mounted) return;
-    setState(() {
-      _nickname = prof.nickname;
-      if (prof.avatarJson != null) _avatar = prof.avatarJson!;
-    });
-  }
-
-  void _openSoloSurvival() {
-    final soloNet = LanNetworkService();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AuthoritativeGameScreen(
-          playerName: _nickname,
-          map: GameMap.catacombs,
-          net: soloNet,
-          isHost: true,
-          soloBots: 3,
-        ),
-      ),
-    );
-  }
-
-  void _openSettingsDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: const Color(0xFF18202C),
-          title: const Text('SETTINGS', style: TextStyle(color: Colors.amber)),
-          content: SwitchListTile(
-            title: const Text('Sound Effects', style: TextStyle(color: Colors.white)),
-            value: _soundEnabled,
-            onChanged: (v) {
-              setDlgState(() => _soundEnabled = v);
-              setState(() => _soundEnabled = v);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('CLOSE', style: TextStyle(color: Colors.amber)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0F141C),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              // الشمال: عرض الشخصية والاسم
-              Expanded(
-                flex: 4,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF161E29),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircleAvatar(
-                        radius: 48,
-                        backgroundColor: Color(_avatar['skin'] as int? ?? 0xFFE0AC69),
-                        child: const Icon(Icons.person, size: 58, color: Colors.black87),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _nickname,
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text('RANK: COMMANDO', style: TextStyle(color: Colors.amber, fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 20),
-              // اليمين: أزرار اللعب والتخصيص
-              Expanded(
-                flex: 6,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _menuButton(
-                      label: 'PLAY LAN / HOTSPOT',
-                      icon: Icons.wifi_tethering,
-                      color: Colors.deepOrange,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const IntegratedLobbyScreen()),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _menuButton(
-                      label: 'SOLO / SURVIVAL',
-                      icon: Icons.smart_toy,
-                      color: Colors.teal,
-                      onTap: _openSoloSurvival,
-                    ),
-                    const SizedBox(height: 12),
-                    _menuButton(
-                      label: 'CUSTOMIZE AVATAR',
-                      icon: Icons.checkroom,
-                      color: Colors.indigo,
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CharacterCustomizerScreen(
-                              initialName: _nickname,
-                              initialAvatar: _avatar,
-                            ),
-                          ),
-                        );
-                        _refreshProfile();
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _menuButton(
-                      label: 'SETTINGS',
-                      icon: Icons.settings,
-                      color: Colors.blueGrey,
-                      onTap: _openSettingsDialog,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _menuButton({
-    required String label,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      onPressed: onTap,
-      icon: Icon(icon, color: Colors.white),
-      label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
     );
   }
 }
