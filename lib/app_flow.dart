@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart'; // فيه IntegratedLobbyScreen و GameMap
 import 'screens/authoritative_game_screen.dart';
-import 'screens/select_mode_screen.dart';
+import 'screens/main_menu_screen.dart';
 import 'services/lan_network_service.dart';
 import 'services/profile_storage.dart';
 import 'services/sound_service.dart';
@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const SelectModeScreen()),
+      MaterialPageRoute(builder: (_) => const MainMenuScreen()),
     );
   }
 
