@@ -27,8 +27,11 @@ class GoldenBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Contain: his compositions must be fully visible on every aspect
+    // ratio (cover would crop the bottom buttons on wide phones). The
+    // scaffold's deep-navy background fills the letterbox bars.
     return Positioned.fill(
-      child: Image.asset(asset, fit: BoxFit.cover),
+      child: Image.asset(asset, fit: BoxFit.contain),
     );
   }
 }
@@ -72,7 +75,7 @@ class DesignCanvas extends StatelessWidget {
   double _coverScale(double w, double h) {
     final s = w / designW;
     final t = h / designH;
-    return s > t ? s : t;
+    return s < t ? s : t; // contain, matches GoldenBackdrop
   }
 }
 
