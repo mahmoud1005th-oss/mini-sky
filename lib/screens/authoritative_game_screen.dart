@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
+import '../services/sound_service.dart';
 import 'end_match_screen.dart';
 
 class _ServerPlayer {
@@ -189,6 +190,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   @override
   void initState() {
     super.initState();
+    SoundService.stopThemeMusic();
     _walls = _buildMapWalls(widget.map);
 
     if (widget.isHost) {
