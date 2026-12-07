@@ -72,7 +72,13 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
     if (!ok) {
       setState(() => _joining = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: kNavy, content: Text('COULD NOT JOIN THAT ROOM', style: baloo(14, kAmber))),
+        SnackBar(
+          backgroundColor: kNavy,
+          content: Text(
+            _net.roomFull ? 'ROOM IS FULL' : 'COULD NOT JOIN THAT ROOM',
+            style: baloo(14, kAmber),
+          ),
+        ),
       );
       return;
     }
@@ -178,7 +184,7 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
                                             Expanded(
                                               child: Text(r.roomName, style: baloo(18, Colors.white), overflow: TextOverflow.ellipsis),
                                             ),
-                                            Text('${r.playerCount}/12', style: baloo(16, kAmber)),
+                                            Text('${r.playerCount}/${r.maxPlayers}', style: baloo(16, kAmber)),
                                           ],
                                         ),
                                       ),
