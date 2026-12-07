@@ -5,6 +5,7 @@ import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
 import '../services/sound_service.dart';
 import '../ui/golden_menu.dart';
+import '../ui/classic_menu.dart';
 import 'authoritative_game_screen.dart';
 import 'play_type_screen.dart';
 
@@ -67,45 +68,49 @@ class _SelectModeScreenState extends State<SelectModeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kNavyDeep,
+      backgroundColor: const Color(0xFF2A140E),
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_select_mode.png'),
+          const ClassicBackdrop(night: false),
           DesignCanvas(
             designW: 1280,
             designH: 714,
             children: [
-              DPos(40, 478, 430, 64,
-                  child: ChamferButton(
-                    label: 'SURVIVAL CO-OP',
-                    onTap: _openSolo,
-                  )),
-              DPos(40, 548, 430, 64,
-                  child: ChamferButton(
+              DPos(440, 150, 400, 66,
+                  child: SlantButton(label: 'SURVIVAL CO-OP', fontSize: 24, onTap: _openSolo)),
+              DPos(440, 230, 400, 66,
+                  child: SlantButton(
                     label: 'DEATHMATCH',
+                    fontSize: 24,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const PlayTypeScreen()),
                     ),
                   )),
-              DPos(40, 618, 430, 56,
-                  child: ChamferButton(
+              DPos(440, 310, 400, 66,
+                  child: SlantButton(
                     label: 'CUSTOM',
-                    fontSize: 22,
+                    fontSize: 24,
                     onTap: () => showComingSoon(context),
                   )),
-              DPos(480, 478, 340, 64,
-                  child: ChamferButton(
+              DPos(440, 390, 400, 66,
+                  child: SlantButton(
                     label: 'FRIENDS',
+                    fontSize: 24,
                     onTap: () => showComingSoon(context),
                   )),
-              DPos(480, 548, 340, 64,
-                  child: ChamferButton(
+              DPos(440, 470, 400, 66,
+                  child: SlantButton(
                     label: 'SCORES',
+                    fontSize: 24,
                     onTap: () => showComingSoon(context),
                   )),
-              DPos(1010, 178, 252, 257,
-                  child: PlayerCard(name: _nickname, onTap: _openCustomizer)),
+              DPos(48, 620, 190, 56,
+                  child: SlantButton(
+                    label: 'BACK',
+                    fontSize: 22,
+                    onTap: () => Navigator.pop(context),
+                  )),
             ],
           ),
         ],
