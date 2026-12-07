@@ -15,7 +15,7 @@ class MiniSkyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Mini Sky',
+      title: 'Mini Malita Power Blower Mod v5',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
       home: const GamePage(),
