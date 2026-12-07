@@ -220,3 +220,19 @@ Sources: mini-militia-classic.fandom.com (fan wiki, Items & Weapons / Game Modes
 - Keep the loop tight: menu -> room -> match -> scoreboard -> rematch. No accounts, no currencies for this week's build.
 - Dual-stick + jetpack fuel + melee + grenades are the feel core; weapon identity comes from dmg/ROF/range tradeoffs, not from art.
 - A charge-up bouncing saw as a Catacombs-only pickup is faithful to the original's structure and to the locked saw rule; candidate for the feel pass.
+
+---
+
+## Menu flow target (from Mahmoud's reference screenshots, Dec 7, 2026)
+
+Source: 5 screenshots of the ORIGINAL game he sent as layout/flow inspiration. We rebuild every screen in OUR golden/dark art, our fonts, our buttons. Nothing is traced or copied; this records structure and flow only. Every new screen gets a mockup render shown to him before implementation.
+
+### The arc
+1. SELECT MODE: title top-center; vertical stack of big mode buttons (his list: SURVIVAL CO-OP / DEATHMATCH / CUSTOM / FRIENDS / SCORES); player card top-right (avatar + saved name); BACK bottom-left.
+2. Play-type: two big icon buttons, ONLINE / LAN WIFI. We are offline-only, so ours adapts to SOLO / LAN WIFI.
+3. LOCAL GAME browser: center panel "FOUND N GAMES: [SEARCHING...]" with < > arrows to cycle discovered rooms; JOIN below it; QR SCAN bottom-center; HOST bottom-right; BACK bottom-left.
+4. HOST MATCH LOBBY: title top; left panel = player list (rank icon + avatar + name + READY in green); right column = map picker with preview thumbnail and < > arrows, PLAYERS count stepper, TIME stepper (MM:SS), mode button (DM), DONE; footer "WAITING FOR PLAYERS TO JOIN...".
+5. Match -> scoreboard -> back to lobby.
+
+### Soldier pose reference (image 5)
+Four poses to drive our layered-parts animation: idle (rifle held low-ready), run (rifle in one hand), jetpack-fly (body angled up, rifle aimed), dual-wield (two pistols, both firing). Poses only; character art stays ours (256x256 layered parts).
