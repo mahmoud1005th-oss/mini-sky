@@ -44,7 +44,6 @@ class IntegratedLobbyScreen extends StatefulWidget {
 class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
   final LanNetworkService _net = LanNetworkService();
   final TextEditingController _nameCtrl = TextEditingController(text: 'Soldier_01');
-  final TextEditingController _ipCtrl = TextEditingController();
   final Map<String, _DiscoveredRoomEntry> _rooms = {};
 
   StreamSubscription<LanRoomInfo>? _roomSub;
@@ -86,7 +85,6 @@ class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
     _roomSub?.cancel();
     _roomCleanupTimer?.cancel();
     _nameCtrl.dispose();
-    _ipCtrl.dispose();
     _net.dispose();
     super.dispose();
   }
@@ -112,7 +110,7 @@ class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
     final name = _nameCtrl.text.trim().isEmpty ? 'Player' : _nameCtrl.text.trim();
     final ok = await _net.joinByUrlOrIp(ipOrUrl, playerName: name);
     if (!ok) {
-      setState(() => _errorMsg = 'العنوان مرفوض: مسموح بعناوين الشبكات الخاصة فقط');
+      setState(() => _errorMsg = 'Could not join that room (local network only)');
       return;
     }
     await ProfileStorage.saveProfile(name, {'build': 1});
@@ -159,7 +157,7 @@ class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
                       maxLength: 16,
                       style: const TextStyle(color: Colors.white),
                       decoration: const InputDecoration(
-                        labelText: 'اسم اللاعب',
+                        labelText: 'PLAYER NAME',
                         counterText: '',
                         labelStyle: TextStyle(color: Colors.amber),
                         enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
@@ -167,21 +165,8 @@ class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
                     ),
                     const SizedBox(height: 10),
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _ipCtrl,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: const InputDecoration(
-                              hintText: 'IP محلي (192.168.43.1)',
-                              hintStyle: TextStyle(color: Colors.white38),
-                              enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        ElevatedButton(onPressed: () => _joinAndStart(_ipCtrl.text), child: const Text('دخول')),
-                        const SizedBox(width: 6),
                         IconButton(
                           onPressed: _scanQr,
                           icon: const Icon(Icons.qr_code_scanner, color: Colors.amber, size: 30),
@@ -191,16 +176,20 @@ class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
                     if (_errorMsg != null)
                       Text(_errorMsg!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                     const SizedBox(height: 8),
-                    const Text('غرف الهوتسبوت المتاحة:', style: TextStyle(color: Colors.greenAccent)),
+                    Text(
+                      activeRooms.isEmpty ? 'FOUND 0 GAMES: [SEARCHING...]' : 'FOUND ${activeRooms.length} GAMES:',
+                      style: const TextStyle(color: Colors.greenAccent),
+                    ),
                     Expanded(
                       child: ListView.builder(
                         itemCount: activeRooms.length,
                         itemBuilder: (_, i) {
                           final r = activeRooms[i];
                           return ListTile(
+                            onTap: () => _joinAndStart(r.wsUrl),
                             title: Text(r.roomName, style: const TextStyle(color: Colors.white)),
-                            subtitle: Text('${r.hostIp} (${r.playerCount} لاعبين)', style: const TextStyle(color: Colors.white54)),
-                            trailing: ElevatedButton(onPressed: () => _joinAndStart(r.wsUrl), child: const Text('انضمام')),
+                            subtitle: Text('${r.playerCount} players inside', style: const TextStyle(color: Colors.white54)),
+                            trailing: ElevatedButton(onPressed: () => _joinAndStart(r.wsUrl), child: const Text('JOIN')),
                           );
                         },
                       ),
@@ -229,7 +218,7 @@ class _IntegratedLobbyScreenState extends State<IntegratedLobbyScreen> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange, padding: const EdgeInsets.all(16)),
                       onPressed: _hostAndStart,
-                      child: const Text('إنشاء غرفة هوتسبوت وبدء اللعب', style: TextStyle(color: Colors.white, fontSize: 16)),
+                      child: const Text('CREATE ROOM & START', style: TextStyle(color: Colors.white, fontSize: 16)),
                     ),
                   ],
                 ),
