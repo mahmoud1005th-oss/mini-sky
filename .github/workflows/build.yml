@@ -26,15 +26,15 @@ jobs:
       # gitignored); does not overwrite the committed AndroidManifest or MainActivity.
       - run: flutter create . --platforms=android --project-name mini_sky --org app.minisky
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
-      - name: Rename APKs (arm64 for his phone, 32-bit as fallback)
-        run: |
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "Mini Malita Power Blower Mod v5.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "Mini Malita Power Blower Mod v5-old-phones.apk"
+      # Universal APK (his instruction Dec 7 11:02 AM): one file with all ABIs,
+      # runs on old and new phones; no more split per-abi artifacts.
+      - run: flutter build apk --release --obfuscate --split-debug-info=build/symbols
+      - name: Rename universal APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk "Mini Malita Power Blower Mod v5.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: mini-malita-apk
-          path: "Mini Malita Power Blower Mod v5*.apk"
+          path: "Mini Malita Power Blower Mod v5.apk"
       - name: Publish release with APK
         uses: softprops/action-gh-release@v2
         with:
@@ -42,4 +42,3 @@ jobs:
           name: Mini Malita Power Blower Mod v5 build ${{ github.run_number }}
           files: |
             Mini Malita Power Blower Mod v5.apk
-            Mini Malita Power Blower Mod v5-old-phones.apk
