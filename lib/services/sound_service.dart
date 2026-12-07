@@ -6,6 +6,28 @@ class SoundService {
   static AudioPlayer? _jetpackPlayer;
   static bool _jetpackActive = false;
 
+  static bool _themePlaying = false;
+
+  /// His chosen opening song: starts on the splash and keeps looping
+  /// through the menus until a match begins.
+  static Future<void> startThemeMusic() async {
+    if (_themePlaying) return;
+    _themePlaying = true;
+    try {
+      await FlameAudio.bgm.play('music/theme_song.mp3', volume: 0.5);
+    } catch (_) {
+      _themePlaying = false;
+    }
+  }
+
+  static Future<void> stopThemeMusic() async {
+    if (!_themePlaying) return;
+    _themePlaying = false;
+    try {
+      await FlameAudio.bgm.stop();
+    } catch (_) {}
+  }
+
   static Future<void> init() async {
     await FlameAudio.audioCache.loadAll([
       'sfx/uzi.wav',
