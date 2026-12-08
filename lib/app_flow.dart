@@ -46,8 +46,7 @@ class _SplashScreenState extends State<SplashScreen> {
     await SoundService.init().catchError((_) {});
     SoundService.startThemeMusic();
     await ProfileStorage.loadProfile();
-    await Future.delayed(const Duration(seconds: 2));
-    _goNext();
+    // No auto-advance: the splash waits for a tap (per approved design).
   }
 
   void _goNext() {
@@ -107,17 +106,28 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           ),
           const Positioned(
-            bottom: 20,
+            bottom: 24,
             left: 0,
             right: 0,
             child: Center(
-              child: SizedBox(
-                width: 220,
-                child: LinearProgressIndicator(
+              child: Text(
+                'TAP TO START',
+                style: TextStyle(
                   color: Colors.amber,
-                  backgroundColor: Colors.black45,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3,
+                  shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
                 ),
               ),
+            ),
+          ),
+          const Positioned(
+            bottom: 6,
+            right: 8,
+            child: Text(
+              'build 148',
+              style: TextStyle(color: Colors.white38, fontSize: 11),
             ),
           ),
         ],
