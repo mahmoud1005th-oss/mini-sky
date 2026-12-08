@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/scheduler.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../models/game_map.dart';
@@ -93,6 +95,8 @@ class _RenderFighter {
   final bool isFlying;
   final bool isLocal;
   final bool emp;
+  final bool isShooting;
+  final bool moving;
 
   _RenderFighter({
     required this.id,
@@ -103,7 +107,26 @@ class _RenderFighter {
     required this.isFlying,
     required this.isLocal,
     this.emp = false,
+    this.isShooting = false,
+    this.moving = false,
   });
+}
+
+// A bullet with its velocity, so the painter can draw a tracer streak.
+class _Tracer {
+  final Offset pos;
+  final Offset vel;
+  _Tracer(this.pos, this.vel);
+}
+
+// Jet-boot smoke puff (locked rule: boots emit SMOKE, never fire).
+class _SmokePuff {
+  Offset pos;
+  Offset vel;
+  double life;
+  final double maxLife;
+  final double size;
+  _SmokePuff({required this.pos, required this.vel, required this.life, required this.maxLife, required this.size});
 }
 
 class AuthoritativeGameScreen extends StatefulWidget {
@@ -148,7 +171,15 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   DateTime? _clientDeathAt;
   final Map<String, RemoteFighterBuffer> _clientBuffers = {};
   final Map<String, String> _playerNames = {};
-  List<Offset> _renderedBullets = [];
+  List<_Tracer> _renderedBullets = [];
+  ui.Image? _sprStand;
+  ui.Image? _sprRun;
+  ui.Image? _sprFly;
+  final List<_SmokePuff> _smoke = [];
+  final Random _fxRnd = Random();
+  final Set<String> _clientShooting = {};
+  final Map<String, Offset> _lastClientPos = {};
+  bool _jetSndOn = false;
 
   StreamSubscription<LanConnectionStatus>? _statusSub;
   StreamSubscription<Map<String, dynamic>>? _msgSub;
@@ -191,6 +222,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   void initState() {
     super.initState();
     SoundService.stopThemeMusic();
+    _loadSprites();
     _walls = _buildMapWalls(widget.map);
 
     if (widget.isHost) {
@@ -224,6 +256,19 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
     });
     _msgSub = widget.net.incomingMessages.listen(_onMessage);
     _ticker = createTicker(_onTick)..start();
+  }
+
+  Future<void> _loadSprites() async {
+    Future<ui.Image> load(String path) async {
+      final data = await rootBundle.load(path);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      return (await codec.getNextFrame()).image;
+    }
+    try {
+      _sprStand = await load('assets/images/soldier_stand.png');
+      _sprRun = await load('assets/images/soldier_run.png');
+      _sprFly = await load('assets/images/soldier_fly.png');
+    } catch (_) {}
   }
 
   List<Rect> _buildMapWalls(GameMap map) {
@@ -357,6 +402,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         'k': p.kills,
         'd': p.deaths,
         'e': p.empTimer > 0,
+        's': p.inputShoot,
         'g': p.grenades,
         'eg': p.empGrenades,
       };
@@ -365,7 +411,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       'timeSec': _matchTimeSec.round(),
       'names': _playerNames,
       'players': pMap,
-      'bullets': _serverBullets.map((b) => [b.pos.dx.round(), b.pos.dy.round()]).toList(),
+      'bullets': _serverBullets.map((b) => [b.pos.dx.round(), b.pos.dy.round(), b.vel.dx.round(), b.vel.dy.round()]).toList(),
       'nades': _grenades
           .map((g) => [g.pos.dx.round(), g.pos.dy.round(), g.emp ? 1 : 0])
           .toList(),
@@ -424,7 +470,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           final buf = _clientBuffers.putIfAbsent(id, () => RemoteFighterBuffer());
           final x = (d['x'] as num?)?.toDouble() ?? buf.renderPos.dx;
           final y = (d['y'] as num?)?.toDouble() ?? buf.renderPos.dy;
-          final a = ((d['a'] as num?)?.toDouble() ?? (buf.renderAim * 100)) / 100.0;
+          final a = (d['a'] as num?)?.toDouble() ?? buf.renderAim;
           final hp = (d['hp'] as num?)?.toDouble() ?? buf.hp;
           final fly = (d['fly'] as bool?) ?? buf.isFlying;
           final k = (d['k'] as int?) ?? buf.kills;
@@ -435,11 +481,17 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           } else {
             _clientEmp.remove(id);
           }
+          if (d['s'] == true) {
+            _clientShooting.add(id);
+          } else {
+            _clientShooting.remove(id);
+          }
           _clientNades[id] = [
             (d['g'] as int?) ?? (_clientNades[id]?[0] ?? 0),
             (d['eg'] as int?) ?? (_clientNades[id]?[1] ?? 0),
           ];
         });
+        final hadBooms = _clientExplosions.length;
         _clientGrenades = (msg['nades'] as List<dynamic>? ?? [])
             .map((n) => _Grenade(
                 pos: Offset((n[0] as num).toDouble(), (n[1] as num).toDouble()),
@@ -464,10 +516,15 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   color: color);
             })
             .toList();
+        if (_clientExplosions.length > hadBooms) SoundService.playExplosion();
         final rawBullets = msg['bullets'] as List<dynamic>? ?? [];
-        _renderedBullets = rawBullets
-            .map((b) => Offset((b[0] as num).toDouble(), (b[1] as num).toDouble()))
-            .toList();
+        _renderedBullets = rawBullets.map((b) {
+          final bx = (b[0] as num).toDouble();
+          final by = (b[1] as num).toDouble();
+          final bvx = b.length > 3 ? (b[2] as num).toDouble() : 1.0;
+          final bvy = b.length > 3 ? (b[3] as num).toDouble() : 0.0;
+          return _Tracer(Offset(bx, by), Offset(bvx, bvy));
+        }).toList();
       } else if (type == 'player_left') {
         final id = msg['playerId'];
         _clientBuffers.remove(id);
@@ -516,6 +573,35 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         if (_localAimStick.distance > 0.15) payload['a'] = _lastAimAngle;
         widget.net.sendClientPayload(payload);
       }
+    }
+
+    // Jet-boot smoke from every flying fighter (host sim or client mirror).
+    final myIdTick = widget.isHost ? 'p1' : (widget.net.assignedPlayerId ?? 'p1');
+    final flyers = widget.isHost
+        ? _serverPlayers.values.where((p) => p.isAlive && p.isFlying).map((p) => p.pos)
+        : _clientBuffers.values.where((b) => b.hp > 0 && b.isFlying).map((b) => b.renderPos);
+    for (final pos in flyers) {
+      _smoke.add(_SmokePuff(
+        pos: pos + Offset(_fxRnd.nextDouble() * 10 - 5, 24 + _fxRnd.nextDouble() * 4),
+        vel: Offset(_fxRnd.nextDouble() * 24 - 12, 70 + _fxRnd.nextDouble() * 40),
+        life: 0.7,
+        maxLife: 0.7,
+        size: 5 + _fxRnd.nextDouble() * 4,
+      ));
+      if (_smoke.length > 220) _smoke.removeAt(0);
+    }
+    for (int i = _smoke.length - 1; i >= 0; i--) {
+      final s = _smoke[i];
+      s.life -= dt;
+      s.pos += s.vel * dt;
+      if (s.life <= 0) _smoke.removeAt(i);
+    }
+    final flyNow = widget.isHost
+        ? (_serverPlayers['p1']?.isFlying ?? false)
+        : (_clientBuffers[myIdTick]?.isFlying ?? false);
+    if (flyNow != _jetSndOn) {
+      _jetSndOn = flyNow;
+      SoundService.setJetpackSound(flyNow);
     }
 
     _repaint.value++;
@@ -666,6 +752,9 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
           vel: Offset(cos(p.aimAngle) * 820, sin(p.aimAngle) * 820),
           ownerId: p.id,
         ));
+        // Recoil kick opposite the shot.
+        p.vel = p.vel - Offset(cos(p.aimAngle) * 16, sin(p.aimAngle) * 16);
+        if (p.id == 'p1') SoundService.playWeaponFire(p.weapon);
       }
     }
 
@@ -713,6 +802,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
 
   void _detonate(_Grenade g) {
     if (g.emp) {
+      SoundService.playWeaponFire('emp');
       _explosions.add(_ExplosionFx(
           pos: g.pos, life: 0.5, maxLife: 0.5, maxR: 150, color: Colors.lightBlueAccent));
       for (final p in _serverPlayers.values) {
@@ -722,6 +812,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       }
       return;
     }
+    SoundService.playExplosion();
     _explosions.add(_ExplosionFx(
         pos: g.pos, life: 0.35, maxLife: 0.35, maxR: 110, color: Colors.orangeAccent));
     for (final p in _serverPlayers.values) {
@@ -763,7 +854,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
     }
     _grenades.add(_Grenade(
       pos: me.pos + Offset(cos(me.aimAngle) * 22, sin(me.aimAngle) * 22),
-      vel: Offset(cos(me.aimAngle) * 430, sin(me.aimAngle) * 430 - 120),
+      vel: Offset(cos(me.aimAngle) * 460, sin(me.aimAngle) * 460 - 250),
       fuse: 1.6,
       emp: emp,
       ownerId: me.id,
@@ -949,64 +1040,83 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
     final screen = MediaQuery.of(context).size;
     final myId = widget.isHost ? 'p1' : (widget.net.assignedPlayerId ?? 'p1');
 
-    final fightersToDraw = widget.isHost
-        ? _serverPlayers.values
-            .where((p) => p.isAlive)
-            .map((p) => _RenderFighter(
-                  id: p.id,
-                  name: p.name,
-                  pos: p.pos,
-                  aim: p.aimAngle,
-                  hp: p.hp,
-                  isFlying: p.isFlying,
-                  isLocal: p.id == 'p1',
-                  emp: p.empTimer > 0,
-                ))
-            .toList()
-        : _clientBuffers.entries
-            .where((e) => e.value.hp > 0)
-            .map((e) => _RenderFighter(
-                  id: e.key,
-                  name: _playerNames[e.key] ?? e.key,
-                  pos: e.value.renderPos,
-                  aim: e.value.renderAim,
-                  hp: e.value.hp,
-                  isFlying: e.value.isFlying,
-                  isLocal: e.key == myId,
-                  emp: _clientEmp.contains(e.key),
-                ))
-            .toList();
-
-    final bulletsToDraw = widget.isHost ? _serverBullets.map((b) => b.pos).toList() : _renderedBullets;
-
-    final localPos = widget.isHost
-        ? (_serverPlayers['p1']?.pos ?? const Offset(260, 540))
-        : (_clientBuffers[myId]?.renderPos ?? const Offset(260, 540));
-    final localHp = widget.isHost
-        ? (_serverPlayers['p1']?.hp ?? 100)
-        : (_clientBuffers[myId]?.hp ?? 100);
-    final localFuel = widget.isHost ? (_serverPlayers['p1']?.fuel ?? 100) : 100.0;
-
-    final lookAhead = _zoomActive ? 130.0 : 55.0;
-    final camX = (localPos.dx + cos(_lastAimAngle) * lookAhead - screen.width / 2).clamp(0.0, 1600.0 - screen.width);
-    final camY = (localPos.dy + sin(_lastAimAngle) * lookAhead - screen.height / 2).clamp(0.0, 900.0 - screen.height);
-
     return Scaffold(
       body: Stack(
         children: [
-          CustomPaint(
-            size: screen,
-            painter: _AuthoritativePainter(
-              repaint: _repaint,
-              map: widget.map,
-              camOffset: Offset(camX, camY),
-              walls: _walls,
-              fighters: fightersToDraw,
-              deathParts: _deathParts,
-              grenades: widget.isHost ? _grenades : _clientGrenades,
-              explosions: widget.isHost ? _explosions : _clientExplosions,
-              bullets: bulletsToDraw,
-            ),
+          // Per-tick rebuild of the painter inputs: this is what makes the
+          // world visibly move every frame (fighters, bullets, camera).
+          ValueListenableBuilder<int>(
+            valueListenable: _repaint,
+            builder: (context, _, __) {
+              final fightersToDraw = widget.isHost
+                  ? _serverPlayers.values
+                      .where((p) => p.isAlive)
+                      .map((p) => _RenderFighter(
+                            id: p.id,
+                            name: p.name,
+                            pos: p.pos,
+                            aim: p.aimAngle,
+                            hp: p.hp,
+                            isFlying: p.isFlying,
+                            isLocal: p.id == 'p1',
+                            emp: p.empTimer > 0,
+                            isShooting: p.inputShoot && p.fireTimer > 0,
+                            moving: p.vel.dx.abs() > 25,
+                          ))
+                      .toList()
+                  : _clientBuffers.entries
+                      .where((e) => e.value.hp > 0)
+                      .map((e) {
+                        final pos = e.value.renderPos;
+                        final last = _lastClientPos[e.key];
+                        final moving = last != null && (pos - last).distance > 1.2;
+                        _lastClientPos[e.key] = pos;
+                        return _RenderFighter(
+                          id: e.key,
+                          name: _playerNames[e.key] ?? e.key,
+                          pos: pos,
+                          aim: e.value.renderAim,
+                          hp: e.value.hp,
+                          isFlying: e.value.isFlying,
+                          isLocal: e.key == myId,
+                          emp: _clientEmp.contains(e.key),
+                          isShooting: _clientShooting.contains(e.key),
+                          moving: moving,
+                        );
+                      })
+                      .toList();
+
+              final bulletsToDraw = widget.isHost
+                  ? _serverBullets.map((b) => _Tracer(b.pos, b.vel)).toList()
+                  : _renderedBullets;
+
+              final localPos = widget.isHost
+                  ? (_serverPlayers['p1']?.pos ?? const Offset(260, 540))
+                  : (_clientBuffers[myId]?.renderPos ?? const Offset(260, 540));
+
+              final lookAhead = _zoomActive ? 130.0 : 55.0;
+              final camX = (localPos.dx + cos(_lastAimAngle) * lookAhead - screen.width / 2).clamp(0.0, 1600.0 - screen.width);
+              final camY = (localPos.dy + sin(_lastAimAngle) * lookAhead - screen.height / 2).clamp(0.0, 900.0 - screen.height);
+
+              return CustomPaint(
+                size: screen,
+                painter: _AuthoritativePainter(
+                  repaint: _repaint,
+                  map: widget.map,
+                  camOffset: Offset(camX, camY),
+                  walls: _walls,
+                  fighters: fightersToDraw,
+                  deathParts: _deathParts,
+                  grenades: widget.isHost ? _grenades : _clientGrenades,
+                  explosions: widget.isHost ? _explosions : _clientExplosions,
+                  bullets: bulletsToDraw,
+                  smoke: _smoke,
+                  sprStand: _sprStand,
+                  sprRun: _sprRun,
+                  sprFly: _sprFly,
+                ),
+              );
+            },
           ),
 
           // HUD v4 (approved mockup): radar/zoom, HP+fuel panel, weapon swap,
@@ -1183,7 +1293,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
             builder: (context, _, __) {
               final dead = widget.isHost
                   ? ((_serverPlayers['p1']?.isAlive ?? true) == false)
-                  : localHp <= 0;
+                  : ((_clientBuffers[myId]?.hp ?? 100) <= 0);
               if (!dead) {
                 _clientDeathAt = null;
                 return const SizedBox.shrink();
@@ -1328,10 +1438,14 @@ class _AuthoritativePainter extends CustomPainter {
   final Offset camOffset;
   final List<Rect> walls;
   final List<_RenderFighter> fighters;
-  final List<Offset> bullets;
+  final List<_Tracer> bullets;
   final List<_BodyPart> deathParts;
   final List<_Grenade> grenades;
   final List<_ExplosionFx> explosions;
+  final List<_SmokePuff> smoke;
+  final ui.Image? sprStand;
+  final ui.Image? sprRun;
+  final ui.Image? sprFly;
 
   static final Paint _bgPaint = Paint();
   static final Paint _wallPaint = Paint();
@@ -1340,8 +1454,10 @@ class _AuthoritativePainter extends CustomPainter {
   static final Paint _fighterPaint = Paint();
   static final Paint _gunPaint = Paint()..color = Colors.white..strokeWidth = 4;
   static final Paint _laserPaint = Paint()..color = Colors.redAccent.withOpacity(0.45)..strokeWidth = 1.5;
-  static final Paint _bulletPaint = Paint()..color = Colors.amber;
-  static final Paint _flamePaint = Paint()..color = Colors.orangeAccent;
+  static final Paint _spritePaint = Paint()
+    ..filterQuality = FilterQuality.medium
+    ..isAntiAlias = true;
+  static final TextPainter _namePaint = TextPainter(textDirection: TextDirection.ltr);
 
   _AuthoritativePainter({
     required Listenable repaint,
@@ -1353,6 +1469,10 @@ class _AuthoritativePainter extends CustomPainter {
     required this.deathParts,
     required this.grenades,
     required this.explosions,
+    required this.smoke,
+    required this.sprStand,
+    required this.sprRun,
+    required this.sprFly,
   }) : super(repaint: repaint);
 
   @override
@@ -1378,14 +1498,79 @@ class _AuthoritativePainter extends CustomPainter {
       }
     }
 
-    for (final f in fighters) {
-      if (f.isFlying) canvas.drawCircle(f.pos + const Offset(0, 24), 7, _flamePaint);
-      _fighterPaint.color = f.isLocal ? Colors.greenAccent : Colors.redAccent;
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: f.pos, width: 26, height: 38), const Radius.circular(6)), _fighterPaint);
+    // Jet-boot smoke (behind the fighters).
+    for (final s in smoke) {
+      final t = (1 - s.life / s.maxLife).clamp(0.0, 1.0);
+      final p = Paint()..color = const Color(0xFF9E9E9E).withOpacity(0.42 * (1 - t));
+      canvas.drawCircle(s.pos, s.size * (0.6 + 0.9 * t), p);
+    }
 
-      final muzzle = f.pos + Offset(cos(f.aim) * 22, sin(f.aim) * 22);
+    for (final f in fighters) {
+      // His soldier art: stand / run / fly by state, tilted with the aim,
+      // flipped when aiming left.
+      final img = f.isFlying ? (sprFly ?? sprStand) : (f.moving ? (sprRun ?? sprStand) : sprStand);
+      final flip = cos(f.aim) < 0;
+      var tilt = f.aim;
+      if (flip) tilt = pi - tilt;
+      while (tilt > pi) { tilt -= 2 * pi; }
+      while (tilt < -pi) { tilt += 2 * pi; }
+      tilt = tilt.clamp(-1.0, 1.0);
+      canvas.save();
+      canvas.translate(f.pos.dx, f.pos.dy);
+      if (flip) canvas.scale(-1, 1);
+      canvas.rotate(tilt * 0.7);
+      if (img != null) {
+        const h = 52.0;
+        final w = h * img.width / img.height;
+        canvas.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          Rect.fromCenter(center: Offset.zero, width: w, height: h),
+          _spritePaint,
+        );
+      } else {
+        _fighterPaint.color = f.isLocal ? Colors.greenAccent : Colors.redAccent;
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 26, height: 38), const Radius.circular(6)), _fighterPaint);
+      }
+      canvas.restore();
+
+      final muzzle = f.pos + Offset(cos(f.aim) * 26, sin(f.aim) * 26);
       canvas.drawLine(f.pos, muzzle, _gunPaint);
       if (f.isLocal) canvas.drawLine(muzzle, f.pos + Offset(cos(f.aim) * 230, sin(f.aim) * 230), _laserPaint);
+
+      // Muzzle flash while firing.
+      if (f.isShooting) {
+        canvas.drawCircle(muzzle, 10, Paint()..color = Colors.orangeAccent.withOpacity(0.55));
+        canvas.drawCircle(muzzle, 5, Paint()..color = const Color(0xFFFFF176));
+      }
+
+      // Name + HP bar above the head.
+      final hpFrac = (f.hp / 100).clamp(0.0, 1.0);
+      const barW = 34.0;
+      final barTop = f.pos.dy - 44;
+      canvas.drawRect(Rect.fromLTWH(f.pos.dx - barW / 2, barTop, barW, 5), Paint()..color = Colors.black54);
+      canvas.drawRect(
+          Rect.fromLTWH(f.pos.dx - barW / 2, barTop, barW * hpFrac, 5),
+          Paint()..color = f.isLocal ? const Color(0xFF66BB6A) : const Color(0xFFEF5350));
+      _namePaint.text = TextSpan(
+        text: f.name,
+        style: TextStyle(
+          color: f.isLocal ? const Color(0xFFB9F6CA) : Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.bold,
+          shadows: const [Shadow(color: Colors.black, blurRadius: 2)],
+        ),
+      );
+      _namePaint.layout(maxWidth: 120);
+      _namePaint.paint(canvas, Offset(f.pos.dx - _namePaint.width / 2, barTop - 13));
+
+      if (f.emp) {
+        final p = Paint()
+          ..color = Colors.lightBlueAccent.withOpacity(0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        canvas.drawCircle(f.pos, 30, p);
+      }
     }
 
     for (final d in deathParts) {
@@ -1404,12 +1589,24 @@ class _AuthoritativePainter extends CustomPainter {
     }
 
     for (final e in explosions) {
-      final t = 1 - (e.life / e.maxLife);
-      final p = Paint()
-        ..color = e.color.withOpacity((1 - t).clamp(0.0, 1.0))
+      final t = (1 - (e.life / e.maxLife)).clamp(0.0, 1.0);
+      final fade = (1 - t).clamp(0.0, 1.0);
+      final r = e.maxR * (0.25 + 0.75 * t);
+      // fireball: hot core + colored body + expanding ring + sparks
+      canvas.drawCircle(e.pos, r, Paint()..color = e.color.withOpacity(0.75 * fade));
+      canvas.drawCircle(e.pos, r * 0.55, Paint()..color = const Color(0xFFFFF9C4).withOpacity(0.9 * fade));
+      final ring = Paint()
+        ..color = e.color.withOpacity(0.5 * fade)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4;
-      canvas.drawCircle(e.pos, e.maxR * t + 8, p);
+        ..strokeWidth = 3;
+      canvas.drawCircle(e.pos, e.maxR * t + 10, ring);
+      for (int i = 0; i < 8; i++) {
+        final a = i * pi / 4 + t * 2;
+        canvas.drawLine(
+            e.pos + Offset(cos(a), sin(a)) * r * 0.5,
+            e.pos + Offset(cos(a), sin(a)) * (r + 16 * fade + 6),
+            ring);
+      }
     }
 
     for (final g in grenades) {
@@ -1417,18 +1614,20 @@ class _AuthoritativePainter extends CustomPainter {
       canvas.drawCircle(g.pos, 5, p);
     }
 
-    for (final f in fighters) {
-      if (f.emp) {
-        final p = Paint()
-          ..color = Colors.lightBlueAccent.withOpacity(0.7)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2;
-        canvas.drawCircle(f.pos, 26, p);
-      }
-    }
-
+    // Tracer bullets: bright streak along the velocity.
     for (final b in bullets) {
-      canvas.drawCircle(b, 3.5, _bulletPaint);
+      final d2 = b.vel.distance;
+      final dir = d2 > 0 ? b.vel / d2 : const Offset(1, 0);
+      final tail = b.pos - dir * 16;
+      final tip = b.pos + dir * 4;
+      canvas.drawLine(tail, tip, Paint()
+        ..color = Colors.amber.withOpacity(0.35)
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round);
+      canvas.drawLine(tail, tip, Paint()
+        ..color = const Color(0xFFFFF59D)
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round);
     }
 
     canvas.restore();
@@ -1504,13 +1703,16 @@ class _SimpleStickState extends State<_SimpleStick> {
   Offset knob = Offset.zero;
   @override
   Widget build(BuildContext context) {
+    void apply(Offset local) {
+      var delta = local - const Offset(48, 48);
+      if (delta.distance > 48) delta = Offset.fromDirection(delta.direction, 48);
+      setState(() => knob = delta);
+      widget.onChanged(Offset(delta.dx / 48, delta.dy / 48));
+    }
+
     return GestureDetector(
-      onPanUpdate: (d) {
-        var delta = d.localPosition - const Offset(48, 48);
-        if (delta.distance > 48) delta = Offset.fromDirection(delta.direction, 48);
-        setState(() => knob = delta);
-        widget.onChanged(Offset(delta.dx / 48, delta.dy / 48));
-      },
+      onPanDown: (d) => apply(d.localPosition),
+      onPanUpdate: (d) => apply(d.localPosition),
       onPanEnd: (_) {
         setState(() => knob = Offset.zero);
         widget.onChanged(Offset.zero);
