@@ -34,6 +34,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  bool _advanced = false;
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +47,12 @@ class _SplashScreenState extends State<SplashScreen> {
     SoundService.startThemeMusic();
     await ProfileStorage.loadProfile();
     await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
+    _goNext();
+  }
+
+  void _goNext() {
+    if (_advanced || !mounted) return;
+    _advanced = true;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const MainMenuScreen()),
@@ -56,11 +63,13 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A2E5C),
-      body: Stack(
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _goNext, // any tap anywhere advances to the next page
+        child: Stack(
         fit: StackFit.expand,
         children: [
-          // Edge-matched gradient behind the locked splash art: the image
-          // must fit whole (logo + full title visible), never cropped.
+          // Edge-matched gradient behind the locked splash art.
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -70,10 +79,12 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
           ),
-          Center(
+          // Fill the whole screen with the logo art (crops edges evenly,
+          // never distorts).
+          Positioned.fill(
             child: Image.asset(
             'assets/images/splash_cover.png',
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Container(
               decoration: const BoxDecoration(
                 gradient: RadialGradient(
@@ -110,6 +121,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
