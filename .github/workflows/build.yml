@@ -34,10 +34,38 @@ jobs:
       # Regenerates any missing android/ boilerplate (e.g. gradle wrapper, which is
       # gitignored); does not overwrite the committed AndroidManifest or MainActivity.
       - run: flutter create . --platforms=android --project-name mini_sky --org app.minisky
+      # Pinned release signing (Dec 8): with no signing config, every CI runner
+      # minted a fresh debug key, so install-in-place between builds always
+      # failed on signature mismatch. Keystore and password live in GitHub
+      # secrets only; nothing sensitive is committed.
+      - name: Set up pinned release signing
+        run: |
+          echo "${{ secrets.MS_KEYSTORE_B64 }}" | base64 -d > android/app/minisky-release.keystore
+          python3 - <<'PYINNER'
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          old = 'signingConfig = signingConfigs.debug'
+          assert old in s, 'flutter gradle template changed; update this patch'
+          s = s.replace(old, 'signingConfig = signingConfigs.release')
+          inject = '''    signingConfigs {
+                      release {
+                          storeFile file('minisky-release.keystore')
+                          storePassword System.getenv('MS_STORE_PASSWORD')
+                          keyAlias 'minisky'
+                          keyPassword System.getenv('MS_STORE_PASSWORD')
+                      }
+                  }
+
+          '''
+          s = s.replace('    buildTypes {', inject + '    buildTypes {', 1)
+          open(p, 'w').write(s)
+          PYINNER
       - run: flutter pub get
       # Universal APK (his instruction Dec 7 11:02 AM): one file with all ABIs,
       # runs on old and new phones; no more split per-abi artifacts.
       - run: flutter build apk --release --obfuscate --split-debug-info=build/symbols
+        env:
+          MS_STORE_PASSWORD: ${{ secrets.MS_STORE_PASSWORD }}
       - name: Rename universal APK
         run: cp build/app/outputs/flutter-apk/app-release.apk "Mini Malita Power Blower Mod v5.apk"
       - uses: actions/upload-artifact@v4
