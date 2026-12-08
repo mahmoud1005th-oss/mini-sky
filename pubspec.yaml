@@ -1,7 +1,7 @@
 name: mini_sky
 description: "Mini Sky - original 2D jetpack arena shooter prototype."
 publish_to: "none"
-version: 0.1.0+1
+version: 0.1.0+2
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
