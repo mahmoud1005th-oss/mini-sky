@@ -14,6 +14,15 @@ jobs:
       # file size); reassemble before bundling. MP3 frames concatenate losslessly.
       - run: |
           cat assets/audio/music/theme_song.paa assets/audio/music/theme_song.pab assets/audio/music/theme_song.pac assets/audio/music/theme_song.pad > assets/audio/music/theme_song.mp3
+      # Menu art + sprites are committed as base64 under assets/encode (GitHub web
+      # upload endpoint rate-limited the session); decode into assets/images before bundling.
+      - run: |
+          for f in assets/encode/*.b64; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .b64)
+            case "$n" in bg_host_lobby|soldier_*) ext=png ;; *) ext=jpg ;; esac
+            base64 -d "$f" > "assets/images/$n.$ext"
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
