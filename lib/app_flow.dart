@@ -126,7 +126,7 @@ class _SplashScreenState extends State<SplashScreen> {
             bottom: 6,
             right: 8,
             child: Text(
-              'build 150',
+              'build 153',
               style: TextStyle(color: Colors.white38, fontSize: 11),
             ),
           ),
