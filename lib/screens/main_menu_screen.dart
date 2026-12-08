@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../app_flow.dart' show CharacterCustomizerScreen;
 import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
 import '../services/sound_service.dart';
+import '../strings.dart';
+import '../ui/art_menu.dart';
 import '../ui/golden_menu.dart';
-import '../ui/classic_menu.dart';
 import 'authoritative_game_screen.dart';
 import 'play_type_screen.dart';
 import 'select_mode_screen.dart';
 
-// MAIN MENU - approved mockup D language (classic layout, our own art).
-// Left stack: UPGRADE / QUICK PLAY / MULTIPLAYER / SOLO PLAY / SETTINGS.
-// Right column: avatar card + HELP / ABOUT / EXIT. His golden emblem on top.
+// MAIN MENU - the owner's approved screen art as background, code-drawn
+// labels on his baked buttons. Design space 1376x768 (the art's size).
 class MainMenuScreen extends StatefulWidget {
   const MainMenuScreen({super.key});
 
@@ -80,7 +79,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('CLOSE', style: baloo(14, kAmber)),
+            child: Text(S.close, style: baloo(14, kAmber)),
           ),
         ],
       ),
@@ -93,9 +92,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       builder: (_) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
           backgroundColor: const Color(0xFF14223A),
-          title: Text('SETTINGS', style: baloo(18, Colors.white)),
+          title: Text(S.settings, style: baloo(18, Colors.white)),
           content: SwitchListTile(
-            title: Text('MUSIC + SOUND', style: baloo(14, Colors.white70)),
+            title: Text(S.musicAndSound, style: baloo(14, Colors.white70)),
             value: _soundOn,
             activeColor: kAmber,
             onChanged: (v) {
@@ -111,7 +110,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('CLOSE', style: baloo(14, kAmber)),
+              child: Text(S.close, style: baloo(14, kAmber)),
             ),
           ],
         ),
@@ -125,93 +124,59 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const ClassicBackdrop(night: true, watermark: 'MINI MALITA'),
+          const GoldenBackdrop('assets/images/bg_main_menu.png'),
           DesignCanvas(
-            designW: 1280,
-            designH: 714,
+            designW: 1376,
+            designH: 768,
             children: [
-              // His golden emblem, top center.
-              DPos(462, 10, 330, 148,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.asset('assets/images/emblem.jpg', fit: BoxFit.cover),
-                  )),
-              // Left stack.
-              DPos(420, 168, 415, 82,
-                  child: SlantButton(label: 'UPGRADE', onTap: () => showComingSoon(context))),
-              DPos(420, 266, 415, 82, child: SlantButton(label: 'QUICK PLAY', onTap: _quickPlay)),
-              DPos(420, 364, 415, 82,
-                  child: SlantButton(
-                    label: 'MULTIPLAYER',
+              // Center stack (baked button rects).
+              DPos(521, 234, 333, 79,
+                  child: artButton(label: S.upgrade, onTap: () => _infoDialog(S.upgrade, S.comingSoon))),
+              DPos(521, 334, 333, 80, child: artButton(label: S.quickPlay, onTap: _quickPlay)),
+              DPos(521, 433, 333, 79,
+                  child: artButton(
+                    label: S.multiplayer,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const PlayTypeScreen()),
                     ),
                   )),
-              DPos(420, 462, 415, 82,
-                  child: SlantButton(
-                    label: 'SOLO PLAY',
+              DPos(521, 531, 333, 80,
+                  child: artButton(
+                    label: S.soloPlay,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const SelectModeScreen()),
                     ),
                   )),
-              DPos(420, 560, 415, 82,
-                  child: SlantButton(label: 'SETTINGS', onTap: _openSettings)),
-              // Status line under the stack.
-              DPos(420, 660, 415, 24,
-                  child: Center(child: Text('OFFLINE', style: baloo(15, Colors.white70, spacing: 3)))),
-              // Avatar card (tap to customize).
-              DPos(1050, 165, 130, 120,
-                  child: GestureDetector(
+              DPos(521, 631, 333, 79,
+                  child: artButton(label: S.settings, onTap: _openSettings)),
+              // Avatar card (tap to customize); nickname on the erased strip.
+              DPos(1133, 218, 196, 214,
+                  child: ArtTap(onTap: _openCustomizer)),
+              DPos(1140, 382, 178, 32,
+                  child: ArtTap(
                     onTap: _openCustomizer,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1C2C54),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: kEdgeLight, width: 3),
-                      ),
-                      padding: const EdgeInsets.all(8),
-                      child: Image.asset('assets/images/bust.png', fit: BoxFit.contain),
-                    ),
-                  )),
-              DPos(1020, 293, 190, 26,
-                  child: GestureDetector(
-                    onTap: _openCustomizer,
-                    child: Center(
-                      child: Text(
-                        _nickname.toUpperCase(),
-                        style: baloo(16, Colors.white),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    child: ArtLabel(_nickname.toUpperCase(), size: 22),
                   )),
               // Right column.
-              DPos(1015, 352, 215, 58,
-                  child: SlantButton(
-                    label: 'HELP',
-                    fontSize: 22,
-                    onTap: () => _infoDialog(
-                      'HELP',
-                      'Left stick moves, right stick aims and fires. Hold fly to use the jetpack. '
-                          'MULTIPLAYER: one friend hosts from LOCAL GAME, everyone else joins from the same screen. '
-                          'SOLO PLAY: practice against bots.',
-                    ),
+              DPos(1133, 452, 196, 73,
+                  child: artButton(
+                    label: S.login,
+                    size: 30,
+                    onTap: () => _infoDialog(S.login, S.comingSoon),
                   )),
-              DPos(1015, 484, 215, 58,
-                  child: SlantButton(
-                    label: 'ABOUT',
-                    fontSize: 22,
-                    onTap: () => _infoDialog(
-                      'ABOUT',
-                      'Mini Malita Power Blower Mod v5. Offline arena shooter: solo with bots and LAN/hotspot with friends.',
-                    ),
+              DPos(1133, 545, 196, 72,
+                  child: artButton(
+                    label: S.news,
+                    size: 30,
+                    onTap: () => _infoDialog(S.news, S.newsBody),
                   )),
-              DPos(1015, 612, 215, 58,
-                  child: SlantButton(
-                    label: 'EXIT',
-                    fontSize: 22,
-                    onTap: () => SystemNavigator.pop(),
+              DPos(1133, 638, 196, 72,
+                  child: artButton(
+                    label: S.help,
+                    size: 30,
+                    onTap: () => _infoDialog(S.help, S.helpBody),
                   )),
             ],
           ),
