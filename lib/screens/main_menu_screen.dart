@@ -124,7 +124,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_main_menu.png'),
+          const GoldenBackdrop('assets/images/bg_main_menu.jpg'),
           DesignCanvas(
             designW: 1376,
             designH: 768,
