@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../models/game_map.dart';
-import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
+import '../strings.dart';
+import '../ui/art_menu.dart';
 import '../ui/golden_menu.dart';
-import '../ui/classic_menu.dart';
-import 'authoritative_game_screen.dart';
 import 'local_game_screen.dart';
 
-// ONLINE / LAN choice - approved design. Design canvas 1376x768.
+// ONLINE / LAN WIFI choice - the owner's approved screen art.
+// ONLINE is disabled: dimmer art (baked), gray label, gold SOON under it.
+// Design space 1376x768.
 class PlayTypeScreen extends StatefulWidget {
   const PlayTypeScreen({super.key});
 
@@ -26,49 +26,43 @@ class _PlayTypeScreenState extends State<PlayTypeScreen> {
     });
   }
 
-  void _openSolo() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AuthoritativeGameScreen(
-          playerName: _nickname,
-          map: GameMap.catacombs,
-          net: LanNetworkService(),
-          isHost: true,
-          soloBots: 3,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF2A140E),
+      backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const ClassicBackdrop(night: false),
+          const GoldenBackdrop('assets/images/bg_play_type.png'),
           DesignCanvas(
-            designW: 1280,
-            designH: 714,
+            designW: 1376,
+            designH: 768,
             children: [
-              DPos(440, 230, 400, 72,
-                  child: SlantButton(label: 'SOLO', fontSize: 26, onTap: _openSolo)),
-              DPos(440, 330, 400, 72,
-                  child: SlantButton(
-                    label: 'LAN WIFI',
-                    fontSize: 26,
+              // ONLINE - disabled, dimmed, SOON inside the button.
+              DPos(521, 334, 333, 80,
+                  child: ArtTap(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const ArtLabel(S.online, size: 30, color: Color(0xFFAAB0B8)),
+                        ArtLabel(S.soon, size: 18, color: kAmber, strokeWidth: 2),
+                      ],
+                    ),
+                  )),
+              // LAN WIFI.
+              DPos(521, 433, 333, 79,
+                  child: artButton(
+                    label: S.lanWifi,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const LocalGameScreen()),
                     ),
                   )),
-              DPos(24, 640, 180, 54,
-                  child: SlantButton(
-                    label: 'BACK',
-                    fontSize: 22,
-                    onTap: () => Navigator.pop(context),
-                  )),
+              // BACK.
+              DPos(41, 656, 223, 77,
+                  child: artButton(label: S.back, onTap: () => Navigator.pop(context))),
+              // Avatar card nickname (display only here).
+              DPos(1140, 382, 178, 32,
+                  child: ArtLabel(_nickname.toUpperCase(), size: 22)),
             ],
           ),
         ],
