@@ -139,7 +139,7 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
       backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_local_game.png'),
+          const GoldenBackdrop('assets/images/bg_local_game.jpg'),
           DesignCanvas(
             designW: 1376,
             designH: 768,
