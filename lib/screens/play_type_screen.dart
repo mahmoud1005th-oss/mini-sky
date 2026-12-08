@@ -32,7 +32,7 @@ class _PlayTypeScreenState extends State<PlayTypeScreen> {
       backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_play_type.png'),
+          const GoldenBackdrop('assets/images/bg_play_type.jpg'),
           DesignCanvas(
             designW: 1376,
             designH: 768,
