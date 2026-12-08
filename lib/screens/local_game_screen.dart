@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/game_map.dart';
 import '../services/lan_network_service.dart';
 import '../services/profile_storage.dart';
+import '../strings.dart';
+import '../ui/art_menu.dart';
 import '../ui/golden_menu.dart';
-import '../ui/classic_menu.dart';
 import 'authoritative_game_screen.dart';
 import 'host_lobby_screen.dart';
 import 'integrated_lobby_screen.dart' show QrScannerScreen;
 
-// LOCAL GAME browser - approved design + fully automatic hotspot discovery.
-// Rooms appear by host name; tap one, tap JOIN. No IP typing anywhere.
-// Design canvas 1376x768.
+// LOCAL GAME browser - the owner's approved screen art: FOUND GAMES panel
+// with arrows, JOIN, QR SCAN, BACK, HOST. Rooms appear by host name; the
+// arrows cycle the selection, JOIN joins it. Design space 1376x768.
 class LocalGameScreen extends StatefulWidget {
   const LocalGameScreen({super.key});
 
@@ -64,6 +65,15 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
     super.dispose();
   }
 
+  void _cycleRoom(int dir) {
+    if (_rooms.isEmpty) return;
+    final ips = _rooms.keys.toList();
+    final i = _selectedIp == null ? 0 : ips.indexOf(_selectedIp!);
+    setState(() => _selectedIp = ips[(i + dir) % ips.length < 0
+        ? ips.length - 1
+        : (i + dir) % ips.length]);
+  }
+
   Future<void> _join() async {
     final room = _rooms[_selectedIp];
     if (room == null || _joining) return;
@@ -76,7 +86,7 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
         SnackBar(
           backgroundColor: kNavy,
           content: Text(
-            _net.roomFull ? 'ROOM IS FULL' : 'COULD NOT JOIN THAT ROOM',
+            _net.roomFull ? S.roomFull : S.couldNotJoin,
             style: baloo(14, kAmber),
           ),
         ),
@@ -124,95 +134,55 @@ class _LocalGameScreenState extends State<LocalGameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rooms = _rooms.values.toList();
+    final room = _rooms[_selectedIp];
     return Scaffold(
-      backgroundColor: const Color(0xFF2A140E),
+      backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const ClassicBackdrop(night: false),
+          const GoldenBackdrop('assets/images/bg_local_game.png'),
           DesignCanvas(
-            designW: 1280,
-            designH: 714,
+            designW: 1376,
+            designH: 768,
             children: [
               // Title.
-              DPos(0, 84, 1280, 50,
-                  child: Center(child: Text('LOCAL GAME', style: baloo(34, Colors.white, spacing: 6)))),
-              // Room list panel.
-              DPos(280, 180, 720, 400,
-                  child: PanelBox(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-                          child: Text(
-                            rooms.isEmpty ? 'FOUND 0 GAMES:  ( SEARCHING... )' : 'FOUND ${rooms.length} GAME${rooms.length == 1 ? '' : 'S'}:',
-                            style: baloo(22, Colors.white),
-                          ),
-                        ),
-                        const Divider(color: kEdgeBlue, height: 2),
-                        Expanded(
-                          child: rooms.isEmpty
-                              ? Center(
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(color: kAmber, strokeWidth: 2.5),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Text('LOOKING FOR HOSTS ON THIS NETWORK...', style: baloo(15, Colors.white70, spacing: 1)),
-                                    ],
-                                  ),
-                                )
-                              : ListView.builder(
-                                  padding: const EdgeInsets.all(10),
-                                  itemCount: rooms.length,
-                                  itemBuilder: (_, i) {
-                                    final r = rooms[i];
-                                    final sel = r.hostIp == _selectedIp;
-                                    return GestureDetector(
-                                      onTap: () => setState(() => _selectedIp = r.hostIp),
-                                      child: Container(
-                                        margin: const EdgeInsets.symmetric(vertical: 5),
-                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                        decoration: BoxDecoration(
-                                          color: sel ? const Color(0xFF1D3A5C) : const Color(0xFF1A2940),
-                                          border: Border.all(color: sel ? kAmber : kEdgeBlue, width: sel ? 2.5 : 1.5),
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(r.roomName, style: baloo(18, Colors.white), overflow: TextOverflow.ellipsis),
-                                            ),
-                                            Text('${r.playerCount}/${r.maxPlayers}', style: baloo(16, kAmber)),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ],
-                    ),
+              DPos(487, 238, 400, 64,
+                  child: const ArtLabel(S.localGame, size: 42, strokeWidth: 3)),
+              // FOUND GAMES panel (dynamic text).
+              DPos(521, 350, 333, 115,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ArtLabel(S.foundGames(_rooms.length), size: 22),
+                      const SizedBox(height: 4),
+                      ArtLabel(
+                        room == null
+                            ? S.searching
+                            : '${room.roomName}  ${room.playerCount}/${room.maxPlayers}',
+                        size: 20,
+                        color: room == null ? Colors.white70 : kAmber,
+                      ),
+                    ],
                   )),
-              DPos(24, 638, 180, 54,
-                  child: SlantButton(label: 'BACK', fontSize: 22, onTap: () => Navigator.pop(context))),
-              DPos(430, 638, 200, 54,
-                  child: SlantButton(
-                    label: _joining ? 'JOINING...' : 'JOIN',
-                    fontSize: 24,
+              // Panel arrows cycle the selection.
+              DPos(408, 367, 85, 79, child: ArtTap(onTap: () => _cycleRoom(-1))),
+              DPos(882, 367, 85, 79, child: ArtTap(onTap: () => _cycleRoom(1))),
+              // JOIN.
+              DPos(521, 531, 333, 80,
+                  child: artButton(
+                    label: _joining ? S.joining : S.join,
                     onTap: _rooms.isEmpty || _joining ? null : _join,
                   )),
-              DPos(646, 638, 170, 54,
-                  child: SlantButton(label: 'QR SCAN', fontSize: 22, onTap: _scanQr)),
-              DPos(1072, 638, 184, 54,
-                  child: SlantButton(
-                    label: 'HOST',
-                    fontSize: 24,
+              // QR SCAN.
+              DPos(582, 631, 211, 79,
+                  child: artButton(label: S.qrScan, size: 34, onTap: _scanQr)),
+              // BACK.
+              DPos(46, 638, 196, 72,
+                  child: artButton(label: S.back, size: 34, onTap: () => Navigator.pop(context))),
+              // HOST.
+              DPos(1133, 638, 196, 72,
+                  child: artButton(
+                    label: S.host,
+                    size: 34,
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const HostLobbyScreen()),
