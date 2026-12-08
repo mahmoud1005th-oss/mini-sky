@@ -59,7 +59,7 @@ class _SelectModeScreenState extends State<SelectModeScreen> {
       backgroundColor: kNavyDeep,
       body: Stack(
         children: [
-          const GoldenBackdrop('assets/images/bg_select_mode.png'),
+          const GoldenBackdrop('assets/images/bg_select_mode.jpg'),
           DesignCanvas(
             designW: 1376,
             designH: 768,
