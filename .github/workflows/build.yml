@@ -67,15 +67,15 @@ jobs:
         env:
           MS_STORE_PASSWORD: ${{ secrets.MS_STORE_PASSWORD }}
       - name: Rename universal APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk "Mini Malita Power Blower Mod v5.apk"
+        run: cp build/app/outputs/flutter-apk/app-release.apk "MiniSky-v5.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: mini-malita-apk
-          path: "Mini Malita Power Blower Mod v5.apk"
+          path: "MiniSky-v5.apk"
       - name: Publish release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Mini Malita Power Blower Mod v5 build ${{ github.run_number }}
           files: |
-            Mini Malita Power Blower Mod v5.apk
+            MiniSky-v5.apk
