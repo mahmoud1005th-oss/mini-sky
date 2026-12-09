@@ -17,6 +17,7 @@ jobs:
       # Menu art + sprites are committed as base64 under assets/encode (GitHub web
       # upload endpoint rate-limited the session); decode into assets/images before bundling.
       - run: |
+          cat assets/encode/soldier_sheet_a.b64 assets/encode/soldier_sheet_b.b64 > assets/encode/soldier_sheet.b64
           for f in assets/encode/*.b64; do
             [ -e "$f" ] || continue
             n=$(basename "$f" .b64)
