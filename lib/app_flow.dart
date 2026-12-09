@@ -139,7 +139,7 @@ class _SplashHint extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         const Text(
-          'build 161',
+          'build 165',
           style: TextStyle(color: Colors.white54, fontSize: 11),
         ),
       ],
