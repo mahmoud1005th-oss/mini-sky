@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +47,12 @@ class _SplashScreenState extends State<SplashScreen> {
     await SoundService.init().catchError((_) {});
     SoundService.startThemeMusic();
     await ProfileStorage.loadProfile();
+    // Some devices ignore the orientation request made before runApp; ask
+    // again once the activity is attached. Harmless when already landscape.
+    await SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]).catchError((_) {});
     // No auto-advance: the splash waits for a tap (per approved design).
   }
 
@@ -66,73 +73,76 @@ class _SplashScreenState extends State<SplashScreen> {
         behavior: HitTestBehavior.opaque,
         onTap: _goNext, // any tap anywhere advances to the next page
         child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Edge-matched gradient behind the locked splash art.
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [Color(0xFF04307C), Color(0xFF0269A7)],
-              ),
+          fit: StackFit.expand,
+          children: [
+            // Never an empty bar: the same art, enlarged and blurred, fills
+            // whatever window shape the device gives us (portrait, wide
+            // landscape, notch) behind the fitted art.
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Image.asset('assets/images/splash_cover.png',
+                  fit: BoxFit.cover),
             ),
-          ),
-          // Fill the whole screen with the logo art (crops edges evenly,
-          // never distorts).
-          Positioned.fill(
-            child: Image.asset(
-            'assets/images/splash_cover.png',
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              decoration: const BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [Color(0xFF0077CC), Color(0xFF061B36)],
-                  radius: 0.9,
-                ),
-              ),
-              child: const Center(
-                child: Text(
-                  'Mini Malita Power Blower Mod v5',
-                  style: TextStyle(
-                    color: Colors.amber,
-                    fontSize: 38,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
+            const ColoredBox(color: Color(0x66001B36)),
+            SafeArea(
+              child: Column(
+                children: [
+                  // The approved splash art, whole: fitted, never cropped,
+                  // so the title can never be cut off at an edge.
+                  Expanded(
+                    child: Image.asset(
+                      'assets/images/splash_cover.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
-                ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(0, 6, 0, 10),
+                    child: _SplashHint(),
+                  ),
+                ],
               ),
             ),
-            ),
-          ),
-          const Positioned(
-            bottom: 24,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Text(
-                'TAP TO START',
-                style: TextStyle(
-                  color: Colors.amber,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 3,
-                  shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
-                ),
-              ),
-            ),
-          ),
-          const Positioned(
-            bottom: 6,
-            right: 8,
-            child: Text(
-              'build 153',
-              style: TextStyle(color: Colors.white38, fontSize: 11),
-            ),
-          ),
-        ],
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Amber "TAP TO START" plate plus the build stamp, always inside the safe
+/// area so neither is clipped on a notch or a tall/short screen.
+class _SplashHint extends StatelessWidget {
+  const _SplashHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 7),
+          decoration: BoxDecoration(
+            color: const Color(0xCC00152B),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.amber, width: 2),
+          ),
+          child: const Text(
+            'TAP TO START',
+            style: TextStyle(
+              color: Colors.amber,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 3,
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          'build 156',
+          style: TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+      ],
     );
   }
 }
