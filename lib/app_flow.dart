@@ -138,6 +138,7 @@ class _SplashHint extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
+        // Splash build stamp: must equal the CI run number of the shipped APK.
         const Text(
           'build 165',
           style: TextStyle(color: Colors.white54, fontSize: 11),
