@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 // Golden menu UI kit - implements the owner's approved design spec.
@@ -27,11 +29,21 @@ class GoldenBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Contain: his compositions must be fully visible on every aspect
-    // ratio (cover would crop the bottom buttons on wide phones). The
-    // scaffold's deep-navy background fills the letterbox bars.
+    // His approved composition stays whole (contain, so no button is ever
+    // cropped on a wide phone), while a blurred, darkened copy of the same
+    // art fills the rest of the window so the screen never shows empty bars.
     return Positioned.fill(
-      child: Image.asset(asset, fit: BoxFit.contain),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Image.asset(asset, fit: BoxFit.cover),
+          ),
+          const ColoredBox(color: Color(0x99000000)),
+          Image.asset(asset, fit: BoxFit.contain),
+        ],
+      ),
     );
   }
 }
