@@ -56,7 +56,10 @@ class _BodyPart {
   final bool round;
   final double size;
   final Color color;
+  /// Index into the designer's six dismemberment parts.
+  final int part;
   _BodyPart({
+    this.part = 0,
     required this.pos,
     required this.vel,
     required this.angle,
@@ -172,9 +175,9 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   final Map<String, RemoteFighterBuffer> _clientBuffers = {};
   final Map<String, String> _playerNames = {};
   List<_Tracer> _renderedBullets = [];
-  ui.Image? _sprStand;
-  ui.Image? _sprRun;
-  ui.Image? _sprFly;
+  // His rig atlas (1280x768, 13 cells of 256x256) and the six death parts.
+  ui.Image? _soldier;
+  ui.Image? _soldierParts;
   final List<_SmokePuff> _smoke = [];
   final Random _fxRnd = Random();
   final Set<String> _clientShooting = {};
@@ -194,6 +197,8 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   double _lastAimAngle = 0.0; // يحفظ آخر زاوية تصويب لما العصا تتساب
   int _lastInputSendMs = 0;   // لتحديد الإرسال بـ 30Hz (كل 33ms)
   bool _zoomActive = false;
+  // Held rocket-boots button: same as pushing the move stick up.
+  bool _jetHeld = false;
   bool _matchEnded = false;
   bool _matchClockSet = false;
 
@@ -265,9 +270,8 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       return (await codec.getNextFrame()).image;
     }
     try {
-      _sprStand = await load('assets/images/soldier_stand.png');
-      _sprRun = await load('assets/images/soldier_run.png');
-      _sprFly = await load('assets/images/soldier_fly.png');
+      _soldier = await load('assets/images/soldier_sheet.png');
+      _soldierParts = await load('assets/images/soldier_parts_sheet.png');
     } catch (_) {}
   }
 
@@ -549,7 +553,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
       final me = _serverPlayers['p1'];
       if (me != null) {
         me.inputMoveX = _localMoveStick.dx;
-        me.inputStickY = _localMoveStick.dy;
+        me.inputStickY = _jetHeld ? -1.0 : _localMoveStick.dy;
         me.aimAngle = _lastAimAngle;
         me.inputShoot = _localAimStick.distance > 0.65;
       }
@@ -567,7 +571,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         final payload = <String, dynamic>{
           'type': 'input',
           'mx': _localMoveStick.dx,
-          'my': _localMoveStick.dy,
+          'my': _jetHeld ? -1.0 : _localMoveStick.dy,
           'fire': _localAimStick.distance > 0.65,
         };
         if (_localAimStick.distance > 0.15) payload['a'] = _lastAimAngle;
@@ -653,28 +657,20 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
   void _spawnDeathFx(_ServerPlayer p) {
     final rnd = Random(p.deaths * 7919 + p.pos.dx.toInt());
     final baseColor = p.id == 'p1' ? Colors.greenAccent : Colors.redAccent;
-    const spec = [
-      (true, 10.0),
-      (false, 13.0),
-      (false, 9.0),
-      (false, 9.0),
-      (false, 11.0),
-      (false, 11.0),
-      (false, 12.0),
-      (false, 8.0),
-    ];
-    for (int i = 0; i < spec.length; i++) {
+    // head, torso, arm_front, arm_back, leg_front, leg_back
+    for (int i = 0; i < 6; i++) {
       final a = rnd.nextDouble() * 2 * pi;
       final sp = 120 + rnd.nextDouble() * 240;
       _deathParts.add(_BodyPart(
+        part: i,
         pos: p.pos + Offset(rnd.nextDouble() * 16 - 8, rnd.nextDouble() * 22 - 11),
         vel: Offset(cos(a) * sp, sin(a) * sp - 170),
         angle: rnd.nextDouble() * 2 * pi,
         spin: (rnd.nextDouble() - 0.5) * 10,
         life: 3.0,
-        round: spec[i].$1,
-        size: spec[i].$2,
-        color: i == 6 ? Colors.white : baseColor,
+        round: false,
+        size: 10.0,
+        color: baseColor,
       ));
     }
   }
@@ -767,7 +763,8 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
         for (final target in _serverPlayers.values) {
           if (target.id != b.ownerId && target.isAlive && target.rect.contains(b.pos)) {
             remove = true;
-            target.hp -= _serverPlayers[b.ownerId]?.weapon == 'smg' ? 12 : 20;
+            // Fast kills: two rifle hits or four SMG hits ends a player.
+            target.hp -= _serverPlayers[b.ownerId]?.weapon == 'smg' ? 26 : 50;
             if (target.hp <= 0) {
               target.hp = 0;
               target.deaths++;
@@ -1095,8 +1092,14 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   : (_clientBuffers[myId]?.renderPos ?? const Offset(260, 540));
 
               final lookAhead = _zoomActive ? 130.0 : 55.0;
-              final camX = (localPos.dx + cos(_lastAimAngle) * lookAhead - screen.width / 2).clamp(0.0, 1600.0 - screen.width);
-              final camY = (localPos.dy + sin(_lastAimAngle) * lookAhead - screen.height / 2).clamp(0.0, 900.0 - screen.height);
+              // Zoomed camera: the visible window is smaller than the arena, so
+              // the camera actually follows the player instead of showing the
+              // whole map at once.
+              const zoom = 1.45;
+              final viewW = screen.width / zoom;
+              final viewH = screen.height / zoom;
+              final camX = (localPos.dx + cos(_lastAimAngle) * lookAhead - viewW / 2).clamp(0.0, 1600.0 - viewW);
+              final camY = (localPos.dy + sin(_lastAimAngle) * lookAhead - viewH / 2).clamp(0.0, 900.0 - viewH);
 
               return CustomPaint(
                 size: screen,
@@ -1104,6 +1107,7 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   repaint: _repaint,
                   map: widget.map,
                   camOffset: Offset(camX, camY),
+                  zoom: zoom,
                   walls: _walls,
                   fighters: fightersToDraw,
                   deathParts: _deathParts,
@@ -1111,9 +1115,8 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                   explosions: widget.isHost ? _explosions : _clientExplosions,
                   bullets: bulletsToDraw,
                   smoke: _smoke,
-                  sprStand: _sprStand,
-                  sprRun: _sprRun,
-                  sprFly: _sprFly,
+                  soldier: _soldier,
+                  soldierParts: _soldierParts,
                 ),
               );
             },
@@ -1139,6 +1142,35 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
               final weaponName = (me?.weapon ?? 'rifle').toUpperCase();
               return Stack(
                 children: [
+                  // Small blue fuel bar at the bottom centre (his spec).
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 14,
+                    child: Center(
+                      child: SizedBox(
+                        width: 210,
+                        child: Row(
+                          children: [
+                            const Text('JET',
+                                style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold)),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: LinearProgressIndicator(
+                                value: (fuel / 100).clamp(0.0, 1.0),
+                                color: Colors.lightBlueAccent,
+                                backgroundColor: Colors.black45,
+                                minHeight: 9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   Positioned(
                     top: 14,
                     left: 24,
@@ -1280,6 +1312,33 @@ class _AuthoritativeGameScreenState extends State<AuthoritativeGameScreen>
                 ],
               );
             },
+          ),
+
+          // Rocket-boots button: hold to fly on the jetpack.
+          Positioned(
+            left: 34,
+            bottom: 216,
+            child: GestureDetector(
+              onTapDown: (_) => setState(() => _jetHeld = true),
+              onTapUp: (_) => setState(() => _jetHeld = false),
+              onTapCancel: () => setState(() => _jetHeld = false),
+              child: Container(
+                width: 82,
+                height: 82,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _jetHeld ? Colors.lightBlueAccent : Colors.black38,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: Center(
+                  child: Text('JET',
+                      style: TextStyle(
+                          color: _jetHeld ? Colors.black : Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ),
           ),
 
           // عصا الحركة والتصويب
@@ -1437,15 +1496,15 @@ class _AuthoritativePainter extends CustomPainter {
   final GameMap map;
   final Offset camOffset;
   final List<Rect> walls;
+  final double zoom;
   final List<_RenderFighter> fighters;
   final List<_Tracer> bullets;
   final List<_BodyPart> deathParts;
   final List<_Grenade> grenades;
   final List<_ExplosionFx> explosions;
   final List<_SmokePuff> smoke;
-  final ui.Image? sprStand;
-  final ui.Image? sprRun;
-  final ui.Image? sprFly;
+  final ui.Image? soldier;
+  final ui.Image? soldierParts;
 
   static final Paint _bgPaint = Paint();
   static final Paint _wallPaint = Paint();
@@ -1470,10 +1529,62 @@ class _AuthoritativePainter extends CustomPainter {
     required this.grenades,
     required this.explosions,
     required this.smoke,
-    required this.sprStand,
-    required this.sprRun,
-    required this.sprFly,
+    required this.soldier,
+    required this.soldierParts,
+    this.zoom = 1.0,
   }) : super(repaint: repaint);
+
+  // Frame rects straight from soldier_manifest.json (cell 256x256).
+  static const Map<String, Rect> _cells = {
+    'idle_0': Rect.fromLTWH(0, 0, 256, 256),
+    'idle_1': Rect.fromLTWH(256, 0, 256, 256),
+    'walk_0': Rect.fromLTWH(512, 0, 256, 256),
+    'walk_1': Rect.fromLTWH(768, 0, 256, 256),
+    'walk_2': Rect.fromLTWH(1024, 0, 256, 256),
+    'walk_2b': Rect.fromLTWH(0, 256, 256, 256),
+    'walk_3': Rect.fromLTWH(256, 256, 256, 256),
+    'walk_4': Rect.fromLTWH(512, 256, 256, 256),
+    'walk_5': Rect.fromLTWH(768, 256, 256, 256),
+    'walk_5b': Rect.fromLTWH(1024, 256, 256, 256),
+    'aim_up': Rect.fromLTWH(0, 512, 256, 256),
+    'aim_level': Rect.fromLTWH(256, 512, 256, 256),
+    'aim_down': Rect.fromLTWH(512, 512, 256, 256),
+    'thrust_0': Rect.fromLTWH(768, 512, 256, 256),
+    'thrust_1': Rect.fromLTWH(1024, 512, 256, 256),
+    'hurt_0': Rect.fromLTWH(0, 768, 256, 256),
+    'hurt_1': Rect.fromLTWH(256, 768, 256, 256),
+    'death': Rect.fromLTWH(512, 768, 256, 256),
+  };
+  static const List<String> _walkCycle = [
+    'walk_0', 'walk_1', 'walk_2', 'walk_2b', 'walk_3', 'walk_4', 'walk_5', 'walk_5b'
+  ];
+  static const Map<String, Rect> _partCells = {
+    'head': Rect.fromLTWH(0, 0, 256, 256),
+    'torso': Rect.fromLTWH(256, 0, 256, 256),
+    'arm_front': Rect.fromLTWH(512, 0, 256, 256),
+    'arm_back': Rect.fromLTWH(768, 0, 256, 256),
+    'leg_front': Rect.fromLTWH(1024, 0, 256, 256),
+    'leg_back': Rect.fromLTWH(1280, 0, 256, 256),
+  };
+  static const List<String> _partOrder = [
+    'head', 'torso', 'arm_front', 'arm_back', 'leg_front', 'leg_back'
+  ];
+
+  Rect _soldierFrame(_RenderFighter f, double now) {
+    if (f.isFlying) {
+      return _cells[now * 8 % 2 < 1 ? 'thrust_0' : 'thrust_1']!;
+    }
+    if (f.moving) {
+      final i = (now * 8).floor() % _walkCycle.length;
+      return _cells[_walkCycle[i]]!;
+    }
+    final up = sin(f.aim) < -0.45;
+    final down = sin(f.aim) > 0.45;
+    final key = f.isShooting
+        ? (up ? 'aim_up' : (down ? 'aim_down' : 'aim_level'))
+        : (now * 2.2 % 2 < 1 ? 'idle_0' : 'idle_1');
+    return _cells[key]!;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1485,6 +1596,7 @@ class _AuthoritativePainter extends CustomPainter {
 
     canvas.drawRect(Offset.zero & size, _bgPaint);
     canvas.save();
+    canvas.scale(zoom);
     canvas.translate(-camOffset.dx, -camOffset.dy);
 
     for (final w in walls) {
@@ -1506,26 +1618,20 @@ class _AuthoritativePainter extends CustomPainter {
     }
 
     for (final f in fighters) {
-      // His soldier art: stand / run / fly by state, tilted with the aim,
-      // flipped when aiming left.
-      final img = f.isFlying ? (sprFly ?? sprStand) : (f.moving ? (sprRun ?? sprStand) : sprStand);
+      // His rig atlas: 256x256 cells, feet on y=246, so the cell is anchored
+      // by its feet line and never drifts between animations.
       final flip = cos(f.aim) < 0;
-      var tilt = f.aim;
-      if (flip) tilt = pi - tilt;
-      while (tilt > pi) { tilt -= 2 * pi; }
-      while (tilt < -pi) { tilt += 2 * pi; }
-      tilt = tilt.clamp(-1.0, 1.0);
+      final now = DateTime.now().millisecondsSinceEpoch / 1000.0;
+      final src = _soldierFrame(f, now);
       canvas.save();
       canvas.translate(f.pos.dx, f.pos.dy);
       if (flip) canvas.scale(-1, 1);
-      canvas.rotate(tilt * 0.7);
-      if (img != null) {
-        const h = 52.0;
-        final w = h * img.width / img.height;
+      if (soldier != null) {
+        const s = 0.34; // ~100 px tall on screen: poses and aim read at a glance
         canvas.drawImageRect(
-          img,
-          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-          Rect.fromCenter(center: Offset.zero, width: w, height: h),
+          soldier!,
+          src,
+          Rect.fromLTWH(-128 * s, -246 * s, 256 * s, 256 * s),
           _spritePaint,
         );
       } else {
@@ -1547,7 +1653,7 @@ class _AuthoritativePainter extends CustomPainter {
       // Name + HP bar above the head.
       final hpFrac = (f.hp / 100).clamp(0.0, 1.0);
       const barW = 34.0;
-      final barTop = f.pos.dy - 44;
+      final barTop = f.pos.dy - (246 * 0.34 + 6);
       canvas.drawRect(Rect.fromLTWH(f.pos.dx - barW / 2, barTop, barW, 5), Paint()..color = Colors.black54);
       canvas.drawRect(
           Rect.fromLTWH(f.pos.dx - barW / 2, barTop, barW * hpFrac, 5),
@@ -1574,14 +1680,24 @@ class _AuthoritativePainter extends CustomPainter {
     }
 
     for (final d in deathParts) {
-      final p = Paint()
-        ..color = d.color.withOpacity((d.life / 3.0).clamp(0.0, 1.0));
+      final fade = (d.life / 3.0).clamp(0.0, 1.0);
       canvas.save();
       canvas.translate(d.pos.dx, d.pos.dy);
       canvas.rotate(d.angle);
-      if (d.round) {
-        canvas.drawCircle(Offset.zero, d.size / 2, p);
+      if (soldierParts != null) {
+        const s = 0.34; // ~100 px tall on screen: poses and aim read at a glance
+        canvas.saveLayer(
+            Rect.fromCenter(center: Offset.zero, width: 256 * s, height: 256 * s),
+            Paint()..color = Colors.white.withOpacity(fade));
+        canvas.drawImageRect(
+          soldierParts!,
+          _partCells[_partOrder[d.part % 6]]!,
+          Rect.fromCenter(center: Offset.zero, width: 256 * s, height: 256 * s),
+          _spritePaint,
+        );
+        canvas.restore();
       } else {
+        final p = Paint()..color = d.color.withOpacity(fade);
         canvas.drawRect(
             Rect.fromCenter(center: Offset.zero, width: d.size, height: d.size * 0.6), p);
       }
